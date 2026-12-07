@@ -1627,13 +1627,14 @@ skillnader ovanpå `EXPECTED`:
 | Mängd | Gäller | Förväntan |
 |---|---|---|
 | `SINCE_2_7_3` | 2.7.3 och senare (också `latest`) | gästens post med nytt livsmedel 400, `shopping.guest.create.foodRefusedAsMessages` true (meddelandelista på `food`) |
-| `WITH_BROKEN_RECIPE_SHOPPING_PUT` | exakt 2.7.3 (`RECIPE_SHOPPING_PUT_BROKEN`) | PUT 500, inga poster, `listRecipe.viaAppRoute` true; den andra PUT:en skickas inte |
-| `NO_HOUSEHOLD_IS_A_SERVER_ERROR` | exakt 2.7.3 | lagerplats utan hushåll 500 (2.7.1: 400) |
+| `WITH_BROKEN_RECIPE_SHOPPING_PUT` | 2.7.3 och senare (`recipeShoppingPutBroken`; till 2026-12-07 exakt 2.7.3) | PUT 500, inga poster, `listRecipe.viaAppRoute` true; den andra PUT:en skickas inte |
+| `noHouseholdIsAServerError` | 2.7.3 och senare (till 2026-12-07 exakt 2.7.3) | lagerplats utan hushåll 500 (2.7.1: 400) |
 
 När PUT:en inte gav några poster gör Fas 2 listreceptet på appens sätt (`listRecipeTheAppsWay`),
 så att `PATCH` av portionerna och `DELETE` (som appen använder) prövas också på 2.7.3: samma
-värden som 2.7.1. De två felen gäller **exakt** 2.7.3: rättar 2.7.4 dem gäller baslinjen igen, gör
-den det inte blir körningen röd och någon tittar. `BookWritesContractTest` skickar "Vill laga"-
+värden som 2.7.1. De två felen gällde först **exakt** 2.7.3, så att körningen skulle bli röd när
+2.7.4 kom; båda finns kvar till 2.7.9, och sedan 2026-12-07 gäller de från 2.7.3 (se "Tandoor
+2.7.4–2.7.9"). En release som rättar dem gör körningen röd igen. `BookWritesContractTest` skickar "Vill laga"-
 boken som appen nu gör (filterobjektet och `filter_id`) mot alla versioner.
 
 **Klienten.**
@@ -1651,7 +1652,8 @@ boken som appen nu gör (filterobjektet och `filter_id`) mot alla versioner.
   äldre versioner bortser från det okända fältet. `RecipeBookDto.filterId` läses, och
   `BookMappers` använder det när objektet saknas.
 - De andra nya `_id`-fälten (`default_meal_type_id`, `ai_default_provider_id`, `household_id`)
-  skriver appen inte; en lagerplats skickas med hushållet som `{id, name}`, som översätts.
+  skriver appen inte; en lagerplats skickas med hushållet som `{id, name}` och, sedan 2026-12-07,
+  `household_id` (2.7.9 översätter inte längre objektet, se "Tandoor 2.7.4–2.7.9").
 
 **Fixturer och bevakning.** `api-schema/fixtures/2.7.3/` (samma upplägg som 2.7.1, utan
 `scaling-golden.json` som är identisk), `DtoFixturesTest.everySuccessfulJsonFixtureOfTandoor273…`
@@ -1669,6 +1671,38 @@ bevakningen utan ogranskade skillnader står `TandoorVersion(2, 7, 3)` i `Tandoo
 av säkert läge i `:core:sync` använder 2.7.4). En 2.7.3-server skickar alltså skrivningar som
 vanligt.
 <!-- /Fas 5 komplettering-09 -->
+
+<!-- underhall/tandoor-279 -->
+## Tandoor 2.7.4–2.7.9 (underhåll 2026-12-07; `contract-tests`, `contract.yml`, `:core:sync`)
+
+Tandoor-bevakningen var röd varje natt från 2026-11-18 (2.7.4). Från 2026-11-24 (2.7.7) föll bara
+Fas 0, men det dolde resten av sviten. Allt körde på samma SHA, så orsakerna låg uppströms:
+
+- **Fas 0, inloggningsgränsen** (2.7.7, uppströms 69db66b5 "tweaked rate limits"):
+  `ACCOUNT_RATE_LIMITS["login"]` gick från 3/m/ip till 5/m/ip. `Phase0ContractTest` väntar sig 5
+  från 2.7.7, annars 3 (`allauthLoginsPerMinute`); takten i testet stannar på 3. Appen gör aldrig om
+  en inloggning och påverkas inte.
+- **En röd fas dolde resten.** Stegen efter Fas 0 som skapar tokens, hushåll och utomstående, och
+  Fas 1, 2, S, 3 och Fas 4:s rester, saknade `!cancelled()`: de hoppades över, och klasserna som
+  saknade sin token (`@EnabledIfEnvironmentVariable`) hoppade över sig själva i stegen som körde,
+  så de såg gröna ut. Golden-tabellen föll då på en saknad katalog. Nu körs alla steg med
+  `!cancelled()`, och `golden.mjs` säger att Fas 1:s inspelningar saknas.
+- **Förvaringsplatsens hushåll** (2.7.9, uppströms b6f8e583): `InventoryLocationSerializer`
+  översätter inte längre `household {id}` till `household_id`, och webbens redigerare skickar
+  `householdId`. Med bara objektet blir en ny plats 500 (hushållet är NOT NULL). Det var ett fel i
+  appen, som inte märktes eftersom 2.7.9 kör i säkert läge: `PantryLocations.householdFields`
+  skickar nu båda, i `POST inventory-location/` och i den nästlade platsen i lagerposternas skrivningar
+  (`PantrySyncTest.aNewLocationAlsoNamesItsHouseholdById` mot `FakePantryTandoor.householdOnlyById`).
+  `PhaseSContractTest` skapar platserna på samma sätt och prövar objektet ensamt
+  (`inventoryLocation.createObjectOnly`: 201, från 2.7.9 500).
+- **Fas 2** (2.7.9, GHSA-r966-7v5h-6rm2): bara bokens ägare får lägga till recept; en medlem som
+  boken delas med får 404 (`SINCE_2_7_9`). Appen lägger bara till i egna böcker. PUT
+  `recipe/{id}/shopping/` (500) och lagerplatsen utan hushåll (500) gäller från 2.7.3.
+
+`reviewed-changes.json` ("2.7") har 2.7.9:s skillnader, granskade mot appen. `TandoorVersionTable.TESTED`
+är oförändrad (slutar på 2.7.3): att lägga till 2.7.4–2.7.9 är ägarens beslut. Före det kör en
+2.7.9-server i säkert läge.
+<!-- /underhall/tandoor-279 -->
 
 <!-- Fas 5 integration-08 -->
 ## Integration av Fas 5 (0.8.0)
@@ -6413,7 +6447,7 @@ Redigerarens fakta jämfördes inte förrän komplettering 3 (körning 423090885
 **Tandoor 2.7 (komplettering 2026-10-25):** 2.7.0 tog bort `api-token-auth` (302 till
 `/account/login/`). Appen loggar in via allauth headless (`TandoorAuthenticator`, se "Nätverk"),
 och sviten har en 2.7-gren i `Phase0ContractTest` (inloggning, enhetstoken med `X-Session-Token`,
-utloggning, konto utan space, spärren 3 per minut). Fixturerna och skillnaderna står i
+utloggning, konto utan space, spärren 3 per minut, från 2.7.7 5 per minut). Fixturerna och skillnaderna står i
 `api-schema/fixtures/2.7.1/` (`FACTS.md`); `DtoFixturesTest` avkodar dem också. 2.7.1 och 2.7.2
 står i `TESTED` (2.7.2 sedan 2026-10-29: bevakningen grön utan andra skillnader än de granskade;
 2.7.3 sedan 2026-11-16, se "Tandoor 2.7.3 (komplettering-09)"),
