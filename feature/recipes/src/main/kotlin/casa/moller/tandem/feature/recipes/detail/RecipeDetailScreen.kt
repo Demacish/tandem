@@ -28,6 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -936,6 +939,24 @@ private fun Steps(state: RecipeDetailUiState, onAction: (RecipeDetailAction) -> 
             title = stringResource(R.string.recipe_detail_steps),
             hint = pluralStringResource(R.plurals.recipe_detail_step_count, state.steps.size, state.steps.size),
         )
+        val table = state.table
+        if (table != null) {
+            StepViewChoice(showTable = state.showTable, onAction = onAction)
+        }
+        if (table != null && state.showTable) {
+            Text(
+                text = stringResource(R.string.recipe_detail_table_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            RecipeTableView(
+                table = table,
+                struck = state.struckIngredientIds,
+                unitChoices = state.unitChoices,
+                onToggle = { onAction(RecipeDetailAction.ToggleIngredient(it)) },
+            )
+            return@Column
+        }
         state.steps.forEach { step ->
             val stepRecipe = step.stepRecipe
             val stepRecipeName = stepRecipe?.name
@@ -969,6 +990,22 @@ private fun Steps(state: RecipeDetailUiState, onAction: (RecipeDetailAction) -> 
                 }
                 if (step.hasBrokenTemplate) BrokenTemplateNote()
             }
+        }
+    }
+}
+
+/** "Lista | Tabell": the steps as cards, or as one table (offered when the recipe has a [RecipeTable]). */
+@Composable
+private fun StepViewChoice(showTable: Boolean, onAction: (RecipeDetailAction) -> Unit) {
+    SingleChoiceSegmentedButtonRow {
+        val choices = listOf(false to R.string.recipe_detail_view_list, true to R.string.recipe_detail_view_table)
+        choices.forEachIndexed { index, (table, label) ->
+            SegmentedButton(
+                selected = showTable == table,
+                onClick = { onAction(RecipeDetailAction.ShowTable(table)) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                label = { Text(stringResource(label)) },
+            )
         }
     }
 }
@@ -1037,7 +1074,7 @@ internal const val DETAIL_PAN_TAG = "recipe-detail:pan"
 internal const val DETAIL_STEP_PANE_TAG = "recipe-detail:step-pane"
 
 /** Step texts with scaled typographic fractions get a spoken form; others stay as they are. */
-private val SpokenFractions: (String) -> String = { text -> if (needsSpokenNumbers(text)) spokenNumbers(text) else text }
+internal val SpokenFractions: (String) -> String = { text -> if (needsSpokenNumbers(text)) spokenNumbers(text) else text }
 
 /** Any quantity that selects the "other" plural form in English and Swedish. */
 private const val PLURAL_OTHER = 2

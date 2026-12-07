@@ -26,6 +26,9 @@ import kotlin.time.Instant
  *   Tandoor's web (core:domain `RecipeDisplay`); empty when the recipe shows its ingredients per
  *   step only.
  * @property steps the steps, with their ingredients scaled and their templates rendered.
+ * @property table [steps] as a table (Cooking for Engineers style), null when the recipe has no
+ *   ingredient or no step that uses one; then the screen offers no table.
+ * @property showTable the user picked the table instead of the step list (this screen only).
  * @property preferences the user's Tandoor preferences the amounts were formatted with.
  * @property refreshing a refresh from the server runs (quiet indicator).
  * @property error why the last refresh failed; with a stored detail the screen keeps showing it.
@@ -50,6 +53,8 @@ data class RecipeDetailUiState(
     val pan: PanState? = null,
     val ingredients: List<IngredientRow> = emptyList(),
     val steps: List<StepItem> = emptyList(),
+    val table: RecipeTable? = null,
+    val showTable: Boolean = false,
     val sourceUrl: String? = null,
     val preferences: UserPreferences = UserPreferences.Default,
     val refreshing: Boolean = false,
@@ -190,6 +195,9 @@ sealed interface RecipeDetailAction {
     data class ToggleIngredient(val id: Long) : RecipeDetailAction
 
     data class SwitchUnit(val id: Long) : RecipeDetailAction
+
+    /** The steps as a table ([show]) or as the usual list. */
+    data class ShowTable(val show: Boolean) : RecipeDetailAction
 
     data object Refresh : RecipeDetailAction
 

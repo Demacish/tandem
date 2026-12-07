@@ -121,7 +121,8 @@ class RecipeDetailViewModel @AssistedInject constructor(
         combine(pans.observePanSize(recipeId), savedStateHandle.getStateFlow(KEY_PAN, NO_PAN)) { shared, saved ->
             shared ?: saved.takeIf { it != NO_PAN }
         },
-    ) { struck, units, pan -> SessionChoices(struck.toSet(), units.toUnitChoices(), pan) }
+        savedStateHandle.getStateFlow(KEY_TABLE, false),
+    ) { struck, units, pan, table -> SessionChoices(struck.toSet(), units.toUnitChoices(), pan, table) }
 
     // No placeholder values for the servings choice and the preferences: after the screen comes
     // back (stop timeout), the cached state stays until the real values arrive instead of
@@ -175,6 +176,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
             RecipeDetailAction.ResetPan -> changePan { null }
             is RecipeDetailAction.ToggleIngredient -> toggleIngredient(action.id)
             is RecipeDetailAction.SwitchUnit -> switchUnit(action.id)
+            is RecipeDetailAction.ShowTable -> savedStateHandle[KEY_TABLE] = action.show
             RecipeDetailAction.Refresh -> refresh()
             RecipeDetailAction.ToggleOffline -> toggleOffline()
             is RecipeDetailAction.SetNumberStyle -> numberStyle.value = action.style
@@ -290,6 +292,8 @@ class RecipeDetailViewModel @AssistedInject constructor(
             RecipeDisplay.build(it, servings?.current ?: 0.0, sources.preferences, style, extraFactor = PanScaling.factor(it, choices.pan))
         }
         val showOverview = recipe?.showIngredientOverview ?: true
+        val steps = display?.toSteps(showOverview, sources.preferences).orEmpty()
+        val table = RecipeTable.build(steps)
         // SyncStop markers (a fetch overtaken by a logout or account switch) are no error to show.
         val error = detail.error?.takeUnless { it.isTransientSyncStop }
         val offline = sources.offline || error.isConnectionProblem()
@@ -314,7 +318,9 @@ class RecipeDetailViewModel @AssistedInject constructor(
             servings = servings,
             pan = pan,
             ingredients = display?.takeIf { showOverview }?.ingredients.orEmpty(),
-            steps = display?.toSteps(showOverview, sources.preferences).orEmpty(),
+            steps = steps,
+            table = table,
+            showTable = choices.showTable && table != null,
             sourceUrl = recipe?.sourceUrl?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
             preferences = sources.preferences,
             refreshing = detail.refreshing || manualRefreshing,
@@ -380,7 +386,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
 
     private data class SessionInfo(val isDemo: Boolean = false, val baseUrl: String? = null)
 
-    private data class SessionChoices(val struck: Set<Long>, val units: Map<Long, Int>, val pan: Int?)
+    private data class SessionChoices(val struck: Set<Long>, val units: Map<Long, Int>, val pan: Int?, val showTable: Boolean)
 
     private data class Sharing(val available: Boolean, val fetching: Boolean)
 
@@ -395,6 +401,9 @@ class RecipeDetailViewModel @AssistedInject constructor(
     internal companion object {
         const val KEY_STRUCK = "struck_ingredients"
         const val KEY_UNITS = "unit_choices"
+
+        // The steps as a table instead of the list, for after a process death.
+        const val KEY_TABLE = "steps_as_table"
 
         // Fas 5 (kok lane): the tin this screen chose, for after a process death.
         const val KEY_PAN = "pan_size"

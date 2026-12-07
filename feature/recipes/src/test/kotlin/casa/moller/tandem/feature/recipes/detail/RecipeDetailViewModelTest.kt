@@ -126,6 +126,25 @@ class RecipeDetailViewModelTest {
     }
 
     @Test
+    fun theStepsCanBeShownAsATableAndTheChoiceSurvivesRecreation() = runTest(mainDispatcher.dispatcher) {
+        val handle = SavedStateHandle()
+        val viewModel = viewModel(handle = handle)
+        val listed = viewModel.uiState.value
+        assertFalse(listed.showTable)
+        // Svamppastan: every step after the first builds on all ingredients above it.
+        assertEquals(listOf(1, 2, 3), listed.table?.steps?.map { it.step.number })
+
+        viewModel.onAction(RecipeDetailAction.ShowTable(true))
+        runCurrent()
+        assertTrue(viewModel.uiState.value.showTable)
+        assertTrue(viewModel(handle = handle).uiState.value.showTable)
+
+        viewModel.onAction(RecipeDetailAction.ShowTable(false))
+        runCurrent()
+        assertFalse(viewModel.uiState.value.showTable)
+    }
+
+    @Test
     fun ingredientsAreStruckThroughForTheSessionAndSurviveRecreation() = runTest(mainDispatcher.dispatcher) {
         val handle = SavedStateHandle()
         val viewModel = viewModel(handle = handle)

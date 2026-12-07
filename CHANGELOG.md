@@ -6,6 +6,19 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+**Receptet som tabell**
+
+- Under "Gör så här" kan du välja **Tabell** i stället för **Lista**. Ingredienserna står då i en
+  kolumn till vänster, och varje steg är en ruta till höger som sträcker sig över ingredienserna
+  steget arbetar med (som på Cooking for Engineers). Läs från vänster till höger. På telefonen rullar
+  tabellen i sidled, och på surfplattan breddas stegen så att tabellen fyller rutan.
+- I den här första versionen bygger varje steg vidare på steget före: rutan täcker stegets egna
+  ingredienser och allt ovanför. Steg som kommer före den första ingrediensen, till exempel att sätta
+  på ugnen, står under "Först" ovanför tabellen. Att ange exakt vilka tidigare steg ett steg bygger
+  på kommer senare.
+- Tryck på en ingrediens i tabellen för att bocka av den, precis som i listan. Valet mellan lista och
+  tabell gäller receptet du har öppet.
+
 **Tandoor 2.7.3**
 
 - Tandem klarar ändringarna i Tandoors säkerhetsrelease 2.7.3: "Vill laga"-boken skickar sitt

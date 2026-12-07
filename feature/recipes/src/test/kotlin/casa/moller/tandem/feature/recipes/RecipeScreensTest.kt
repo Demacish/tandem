@@ -11,7 +11,9 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,6 +27,7 @@ import casa.moller.tandem.core.model.error.TandemError
 import casa.moller.tandem.core.model.recipe.RecipeQuery
 import casa.moller.tandem.core.testing.data.SampleRecipes
 import casa.moller.tandem.core.ui.R as UiR
+import casa.moller.tandem.feature.recipes.detail.RECIPE_TABLE_TAG
 import casa.moller.tandem.feature.recipes.list.RecipeListAction
 import casa.moller.tandem.feature.recipes.list.RecipeListScreen
 import casa.moller.tandem.feature.recipes.list.RecipeListUiState
@@ -161,6 +164,23 @@ class RecipeScreensTest {
         mushrooms.performScrollTo().assertIsOff()
         mushrooms.performClick()
         composeRule.onAllNodes(hasContentDescription("champinjoner", substring = true)).onFirst().assertIsOn()
+    }
+
+    @Test
+    fun theStepsCanBeShownAsATableWhereIngredientsTickOffToo() {
+        composeRule.setContent { TestFrame { DetailWithFakes(SampleRecipes.MushroomPasta.id) } }
+        composeRule.onNodeWithText(string(R.string.recipe_detail_view_table)).performScrollTo().performClick()
+        composeRule.onNodeWithTag(RECIPE_TABLE_TAG).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.recipe_detail_table_step, 3)).assertExists()
+
+        // The table's cell and the overview's row are the same ingredient (one strike-through).
+        val mushrooms = composeRule.onAllNodes(hasContentDescription("champinjoner", substring = true))
+        mushrooms.assertCountEquals(2)
+        mushrooms.onLast().performScrollTo().assertIsOff().performClick()
+        composeRule.onAllNodes(hasContentDescription("champinjoner", substring = true)).onFirst().assertIsOn()
+
+        composeRule.onNodeWithText(string(R.string.recipe_detail_view_list)).performScrollTo().performClick()
+        composeRule.onNodeWithTag(RECIPE_TABLE_TAG).assertDoesNotExist()
     }
 
     @Test

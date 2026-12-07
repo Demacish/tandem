@@ -31,6 +31,7 @@ import casa.moller.tandem.core.ui.AppStatus
 import casa.moller.tandem.core.ui.navigation.AppChrome
 import casa.moller.tandem.feature.recipes.detail.DETAIL_STEP_PANE_TAG
 import casa.moller.tandem.feature.recipes.detail.FixtureRecipes
+import casa.moller.tandem.feature.recipes.detail.RECIPE_TABLE_TAG
 import casa.moller.tandem.feature.recipes.detail.RecipeDetailViewModel
 import casa.moller.tandem.feature.recipes.list.RecipeListLayout
 import casa.moller.tandem.feature.recipes.list.RecipeListScreen
@@ -307,7 +308,45 @@ class RecipesTallPhoneScreenshotTest : RecipesScreenshotTest("phone_tall") {
     fun detailSavedVersionSwedish() = capture("detail_saved_version_light_sv", chrome = Offline) {
         DetailWithFakes(SampleRecipes.PeaSoup.id, fakes = remember { savedVersionFakes() })
     }
+
+    /** The steps as a table (Cooking for Engineers style): wider than a phone, so it scrolls sideways. */
+    @Test
+    fun detailAsTable() = capture("detail_table_light") {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
+    }
+
+    @Test
+    fun detailAsTableDark() = capture("detail_table_dark", darkTheme = true) {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
+    }
+
+    /** Ingredient headers left out of the table, a sub-recipe step, Swedish. */
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun detailAsTableSwedish() = capture("detail_table_light_sv") {
+        DetailWithFakes(SampleRecipes.CinnamonBuns.id, fakes = remember { tableFakes() })
+    }
+
+    @Test
+    fun detailAsTableFontScale2() = capture("detail_table_font_scale_2_light", fontScale = 2f) {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
+    }
+
+    /** The table scrolled to its right end: the last step spans every ingredient. */
+    @Test
+    fun detailAsTableScrolledToTheEnd() {
+        composeRule.setContent { TestFrame { DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() }) } }
+        composeRule.onNodeWithTag(RECIPE_TABLE_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(TABLE_SCROLL_TO_END, 0f) }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("$DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH/recipes/phone_tall_detail_table_scrolled_light.png")
+    }
 }
+
+/** The recipe detail with the steps shown as a table (the user's choice, kept in the saved state). */
+private fun tableFakes(): DetailFakes = DetailFakes(handle = SavedStateHandle(mapOf(RecipeDetailViewModel.KEY_TABLE to true)))
+
+/** Further than any table is wide: ScrollBy stops at the end. */
+private const val TABLE_SCROLL_TO_END = 100_000f
 
 /** The pea soup's stored copy from 5 Oct 2026, shown offline after a failed refresh ("Saved version from …"). */
 private fun savedVersionFakes(): DetailFakes = DetailFakes(
@@ -361,6 +400,12 @@ class RecipesTabletScreenshotTest : RecipesScreenshotTest("tablet") {
 
     @Test
     fun detailFullWidth() = capture("detail_full_width_light") { DetailWithFakes(SampleRecipes.MushroomPasta.id) }
+
+    /** On a tablet the table fits the step pane: the step columns share out its width. */
+    @Test
+    fun detailAsTableFullWidth() = capture("detail_table_full_width_light") {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
+    }
 
     /**
      * Plan 6.5: the ingredients stay in view while the steps scroll. The step pane is scrolled to

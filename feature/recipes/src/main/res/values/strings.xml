@@ -119,6 +119,11 @@
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
+    <string name="recipe_detail_view_list">List</string>
+    <string name="recipe_detail_view_table">Table</string>
+    <string name="recipe_detail_table_hint">Read from left to right: each step works on the ingredients beside it and everything above them.</string>
+    <string name="recipe_detail_table_before">First</string>
+    <string name="recipe_detail_table_step">Step %1$d</string>
     <string name="recipe_detail_open_step_recipe">Open the recipe</string>
     <string name="recipe_detail_open_step_recipe_named">Open %1$s</string>
     <string name="recipe_detail_source">Source: %1$s</string>
