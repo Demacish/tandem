@@ -42,7 +42,7 @@ import retrofit2.HttpException
  *    created by this login (`expires` about 5 years ahead). Default is [LoginTokenPolicy.KEEP].
  *
  * **Tandoor 2.7+** removed `api-token-auth` (it redirects to the web login). There, step 1 is
- * allauth headless' app login (`POST /_allauth/app/v1/auth/login`, 3 per minute and IP): its
+ * allauth headless' app login (`POST /_allauth/app/v1/auth/login`, 3 per minute and IP, 5 from 2.7.7): its
  * `meta.session_token` creates the device token (`X-Session-Token`), and the session is logged
  * out right after (best effort), before the device token is used. Which login a server gets
  * follows its version ([usesAllauth]); a server whose `api-token-auth` turns out to be gone (a
@@ -211,7 +211,7 @@ class TandoorAuthenticator internal constructor(
      * allauth's own refusals become typed errors: 401 means the login needs another step (a
      * pending flow such as e-mail verification or a second factor), and 404, 405 or a redirect
      * means the server has no app login. Both are [PASSWORD_LOGIN_UNAVAILABLE]. 400 (wrong or
-     * missing credentials) and 429 (3 per minute) are classified as usual.
+     * missing credentials) and 429 (3 per minute, 5 from 2.7.7) are classified as usual.
      */
     private suspend fun <T> allauthCall(block: suspend () -> T): T = try {
         block()

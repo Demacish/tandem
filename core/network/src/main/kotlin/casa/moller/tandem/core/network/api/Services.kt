@@ -64,7 +64,7 @@ interface AuthService {
  */
 interface AllauthService {
     /**
-     * Never retried: allauth allows 3 logins per minute and IP (`ACCOUNT_RATE_LIMITS`), failures
+     * Never retried: allauth allows 3 logins per minute and IP (5 from Tandoor 2.7.7, `ACCOUNT_RATE_LIMITS`), failures
      * included. 200 with `meta.session_token`; 400 for wrong or missing credentials; 401 when
      * the login needs another step (e-mail verification, a second factor) the app cannot do.
      */
