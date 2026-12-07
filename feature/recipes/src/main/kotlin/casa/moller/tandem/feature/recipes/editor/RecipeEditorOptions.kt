@@ -157,7 +157,7 @@ internal fun BuildsOnChoice(index: Int, steps: List<DraftStep>, onAction: (Recip
                 number = number,
                 onClick = { onAction(RecipeEditorAction.SetStepBuildsOn(index, emptyList())) },
             )
-            (1..index).forEach { earlier ->
+            for (earlier in 1..index) {
                 val name = steps[earlier - 1].name.trim()
                 val selected = chosen?.contains(earlier) == true
                 BuildsOnChip(
