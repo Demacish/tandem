@@ -85,6 +85,14 @@ internal class FakePantryTandoor(private val version: String) {
     @Volatile
     var beforeLocationCreate: (() -> Unit)? = null
 
+    /**
+     * Tandoor 2.7.9 (upstream b6f8e583): a new location's household is taken ONLY from `household_id`;
+     * the `household` object is read-only and no longer translated, and without `household_id` the
+     * database refuses the row (500, HTML, as with DEBUG off). Off: the recorded versions' behaviour.
+     */
+    @Volatile
+    var householdOnlyById: Boolean = false
+
     /** Installs this fake in front of whatever [server] answered before (another fake, then the recordings). */
     fun install(server: FakeTandoorServer) {
         val previous = server.handler
@@ -206,15 +214,23 @@ internal class FakePantryTandoor(private val version: String) {
     }
 
     private fun createLocation(body: JsonObject): MockResponse {
-        val household = body["household"] as? JsonObject ?: return badRequest("household", "This field is required.")
-        val householdId = (household["id"] as? JsonPrimitive)?.longOrNull ?: return badRequest("household", "Invalid.")
+        val householdId: Long
+        val householdName: String
+        if (householdOnlyById) {
+            householdId = (body["household_id"] as? JsonPrimitive)?.longOrNull ?: return serverError()
+            householdName = if (householdId == OWN_HOUSEHOLD) OWN_HOUSEHOLD_NAME else OTHER_HOUSEHOLD_NAME
+        } else {
+            val household = body["household"] as? JsonObject ?: return badRequest("household", "This field is required.")
+            householdId = (household["id"] as? JsonPrimitive)?.longOrNull ?: return badRequest("household", "Invalid.")
+            householdName = (household["name"] as? JsonPrimitive)?.content.orEmpty()
+        }
         val id = nextId++
         val location = Location(
             id = id,
             name = (body["name"] as JsonPrimitive).content,
             isFreezer = (body["is_freezer"] as? JsonPrimitive)?.booleanOrNull == true,
             householdId = householdId,
-            householdName = (household["name"] as? JsonPrimitive)?.content.orEmpty(),
+            householdName = householdName,
         )
         locations[id] = location
         return json(201, locationJson(location))
@@ -420,6 +436,12 @@ internal class FakePantryTandoor(private val version: String) {
 
     private fun badRequest(field: String, message: String): MockResponse =
         json(400, JsonObject(mapOf(field to JsonArray(listOf(JsonPrimitive(message))))))
+
+    private fun serverError(): MockResponse = MockResponse.Builder()
+        .code(500)
+        .addHeader("Content-Type", "text/html")
+        .body("<!doctype html><html><head><title>Server Error (500)</title></head><body><h1>Server Error (500)</h1></body></html>")
+        .build()
 
     private fun body(name: String): JsonObject = Json.parseToJsonElement(TandoorFixtures.exchange(name, version).body!!).jsonObject
 

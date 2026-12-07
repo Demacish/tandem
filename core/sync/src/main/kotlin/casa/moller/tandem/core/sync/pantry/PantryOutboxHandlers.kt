@@ -24,6 +24,7 @@ import casa.moller.tandem.core.sync.shopping.claimedServerIds
 import javax.inject.Inject
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -40,8 +41,8 @@ private const val WAITING_FOR_ID: String = "tandem.sync.waiting-for-server-id"
 /**
  * The whole location object a nested write needs (FACTS "Fas S b": only `{id}` is a 400, a
  * different name renames the location, and the nested household is written too): built from the
- * stored row, with the household from the row or else the account. Null when the location or its
- * household is not known on this device.
+ * stored row, with the household from the row or else the account ([householdFields]). Null when
+ * the location or its household is not known on this device.
  */
 internal class PantryLocations @Inject constructor(private val databases: TandemDatabaseFactory) {
     suspend fun expand(remote: ActiveSource.Remote, locationId: Long): JsonObject? {
@@ -52,7 +53,7 @@ internal class PantryLocations @Inject constructor(private val databases: Tandem
             put("id", locationId)
             put("name", row.name)
             put("is_freezer", row.isFreezer)
-            put("household", household)
+            householdFields(household).forEach { (key, value) -> put(key, value) }
         }
     }
 
@@ -75,7 +76,7 @@ internal class PantryLocations @Inject constructor(private val databases: Tandem
             put("id", id)
             put("name", server.name)
             put("is_freezer", server.isFreezer)
-            put("household", household)
+            householdFields(household).forEach { (key, value) -> put(key, value) }
         }
     }
 
@@ -95,21 +96,38 @@ internal class PantryLocations @Inject constructor(private val databases: Tandem
         put("name", name)
     }
 
+    /**
+     * The household of a location as the server takes it: `household` `{id, name}` and its id as
+     * `household_id`. From Tandoor 2.7.3 on `household` is read-only and only `household_id` is
+     * written; 2.7.3 to 2.7.8 still translated the object, 2.7.9 no longer does (upstream b6f8e583),
+     * and without `household_id` it creates no location (500: the household is NOT NULL). Versions
+     * before 2.7.3 write the object and ignore the unknown `household_id`.
+     */
+    fun householdFields(household: JsonObject): Map<String, JsonElement> = buildMap {
+        put(FIELD_HOUSEHOLD, household)
+        household["id"]?.let { put(FIELD_HOUSEHOLD_ID, it) }
+    }
+
     /** [body] with its `inventory_location` id replaced by the whole object; null when the location is unknown. */
     suspend fun expandIn(remote: ActiveSource.Remote, body: JsonObject): JsonObject? {
         val id = (body[PantryPayloads.FIELD_LOCATION] as? JsonPrimitive)?.longOrNull ?: return body
         val location = expand(remote, id) ?: return null
         return JsonObject(body + (PantryPayloads.FIELD_LOCATION to location))
     }
+
+    companion object {
+        const val FIELD_HOUSEHOLD = "household"
+        const val FIELD_HOUSEHOLD_ID = "household_id"
+    }
 }
 
 /**
  * `inventory_location` rows (docs/BYGGE.md "Fas S – kontrakt"), under [PantryReader.lock]:
- * CREATE `POST /api/inventory-location/` with the household added (`{id, name}`, required); a retry
- * after a lost answer first looks for the same new location (name and household) that no other
- * create of this device claimed. PATCH `{name, is_freezer}`; DELETE (the server deletes its entries
- * too). A 404 means deleted elsewhere: the location goes locally with its entries and everything
- * queued for them.
+ * CREATE `POST /api/inventory-location/` with the household added (`{id, name}` and `household_id`,
+ * required, [PantryLocations.householdFields]); a retry after a lost answer first looks for the
+ * same new location (name and household) that no other create of this device claimed. PATCH
+ * `{name, is_freezer}`; DELETE (the server deletes its entries too). A 404 means deleted
+ * elsewhere: the location goes locally with its entries and everything queued for them.
  */
 internal class InventoryLocationOutboxHandler @Inject constructor(
     private val databases: TandemDatabaseFactory,
@@ -142,8 +160,8 @@ internal class InventoryLocationOutboxHandler @Inject constructor(
         val stored = database.pantryDao().getLocation(remote.accountId, localId)
         // Without a household the server answers 400 (FACTS "Fas S b"): FAILED, shown in "Pending changes".
         val household = locations.household(remote, stored)
-            ?: return OutboxResult.Failed(TandemError.BadRequest(mapOf(FIELD_HOUSEHOLD to emptyList())))
-        val createBody = JsonObject(body + (FIELD_HOUSEHOLD to household))
+            ?: return OutboxResult.Failed(TandemError.BadRequest(mapOf(PantryLocations.FIELD_HOUSEHOLD to emptyList())))
+        val createBody = JsonObject(body + locations.householdFields(household))
         val householdId = (household["id"] as? JsonPrimitive)?.longOrNull
         val name = (body["name"] as? JsonPrimitive)?.content
         // A retry after a lost answer looks for its location first; so does a default location (Kyl,
@@ -255,10 +273,6 @@ internal class InventoryLocationOutboxHandler @Inject constructor(
                 OutboxResult.Dropped
             }
         }
-    }
-
-    private companion object {
-        const val FIELD_HOUSEHOLD = "household"
     }
 }
 

@@ -29,7 +29,10 @@ interface InventoryService {
         @Query("page_size") pageSize: Int = TaxonomyService.MAX_PAGE_SIZE,
     ): PageDto<InventoryLocationDto>
 
-    /** `{name, is_freezer, household: {id, name}}` → 201; without `household` 400. */
+    /**
+     * `{name, is_freezer, household: {id, name}, household_id}` → 201; without a household 400
+     * (2.7.3+: 500). 2.7.9 reads only `household_id`, versions before 2.7.3 only the object.
+     */
     @POST("api/inventory-location/")
     suspend fun createLocation(@Body body: JsonObject): InventoryLocationDto
 
