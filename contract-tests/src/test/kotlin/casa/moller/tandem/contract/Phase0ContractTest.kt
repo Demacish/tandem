@@ -50,7 +50,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
  * (`meta.session_token`), which is sent as `X-Session-Token` to create the device token and is
  * then logged out (`DELETE /_allauth/app/v1/auth/session`). The facts of that branch are under
  * `login.allauth.*`, `logout.*` and the same keys as 2.6 where the step is the same. allauth
- * allows 3 logins per minute and IP (`ACCOUNT_RATE_LIMITS`), so its logins are paced.
+ * allows 3 logins per minute and IP (`ACCOUNT_RATE_LIMITS`; 5 from Tandoor 2.7.7), so its logins
+ * are paced to 3.
  *
  * Skipped unless TANDOOR_URL is set. Never run against a production server: it revokes tokens and
  * deliberately exhausts the login throttle.
@@ -80,7 +81,10 @@ class Phase0ContractTest {
     /** Tandoor 2.7+: the allauth session token of the login (stands in for the login token). */
     private var loginSession: String? = null
 
-    /** When each allauth login was sent (epoch millis), for the 3 per minute limit. */
+    /** The version `server-settings` reported (the image tag `latest` names none). */
+    private var serverVersion: String? = null
+
+    /** When each allauth login was sent (epoch millis), for the 3 per minute pacing. */
     private val allauthLogins = ArrayDeque<Long>()
 
     @BeforeAll
@@ -111,6 +115,7 @@ class Phase0ContractTest {
         facts["serverSettings.fieldTypes"] = Facts.fieldTypes(body)
         val version = body.string("version")
         facts["serverSettings.version"] = version
+        serverVersion = version
         assertTrue(!version.isNullOrBlank(), "server-settings/current has no version: $body")
         if (env.expectedVersion.isNotBlank()) assertEquals(env.expectedVersion, version, "version")
         allauth = usesAllauthLogin(version)
@@ -754,8 +759,9 @@ class Phase0ContractTest {
     }
 
     /**
-     * Tandoor 2.7+: `ACCOUNT_RATE_LIMITS["login"] = "3/m/ip"`, every attempt counts. Waits until
-     * the window of the earlier logins has passed, then sends wrong passwords until the 429.
+     * Tandoor 2.7+: `ACCOUNT_RATE_LIMITS["login"] = "3/m/ip"`, from 2.7.7 `"5/m/ip"` (upstream
+     * 69db66b5 "tweaked rate limits"), every attempt counts. Waits until the window of the earlier
+     * logins has passed, then sends wrong passwords until the 429.
      */
     private fun allauthLoginThrottle() {
         allauthLogins.lastOrNull()?.let { last ->
@@ -788,7 +794,8 @@ class Phase0ContractTest {
         facts["throttle.response"] = describe(recorded)
         facts["throttle.retryAfterHeader"] = recorded.header("Retry-After")
         assertEquals(429, recorded.status, recorded.toString())
-        assertEquals(3, allowed, "allauth allows 3 logins per minute and IP (ACCOUNT_RATE_LIMITS)")
+        val limit = allauthLoginsPerMinute(serverVersion)
+        assertEquals(limit, allowed, "allauth allows $limit logins per minute and IP (ACCOUNT_RATE_LIMITS)")
     }
 
     // --- Helpers --------------------------------------------------------------------------------
@@ -911,6 +918,9 @@ class Phase0ContractTest {
         const val ALLAUTH_SESSION = "/_allauth/app/v1/auth/session"
         const val SESSION_HEADER = "X-Session-Token"
         const val ALLAUTH_LOGINS_PER_MINUTE = 3
+
+        /** allauth's login limit per minute and IP: 3, from Tandoor 2.7.7 5 (upstream 69db66b5). */
+        fun allauthLoginsPerMinute(version: String?): Int = if (TandoorRelease.atLeast(version, 2, 7, 7)) 5 else 3
 
         /** allauth's rate window (one minute) plus a margin for the server's clock. */
         val RATE_WINDOW: Duration = Duration.ofSeconds(62)
