@@ -25,6 +25,8 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
   tabellen.
 - Tryck på en ingrediens i tabellen för att bocka av den, precis som i listan. Valet mellan lista och
   tabell gäller receptet du har öppet.
+- TalkBack: fältet **Ny ingrediens** säger nu vilket steg det hör till ("Ny ingrediens i steg 3"),
+  och varje val under **Bygger på** säger vilket steg valet gäller.
 
 **Tandoor 2.7.3**
 

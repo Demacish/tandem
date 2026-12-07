@@ -45,6 +45,7 @@
     <string name="recipe_editor_add_step">Lägg till steg</string>
     <string name="recipe_editor_ingredients">Ingredienser</string>
     <string name="recipe_editor_ingredient_quick">Ny ingrediens, t.ex. ”2 dl grädde, kall”</string>
+    <string name="recipe_editor_ingredient_quick_for">Ny ingrediens i steg %1$d, t.ex. ”2 dl grädde, kall”</string>
     <string name="recipe_editor_ingredient_add">Lägg till ingrediens</string>
     <string name="recipe_editor_ingredient_add_header">Rubrik</string>
     <string name="recipe_editor_ingredient_amount">Mängd</string>

@@ -45,6 +45,7 @@
     <string name="recipe_editor_add_step">Add step</string>
     <string name="recipe_editor_ingredients">Ingredients</string>
     <string name="recipe_editor_ingredient_quick">New ingredient, e.g. “2 dl cream, cold”</string>
+    <string name="recipe_editor_ingredient_quick_for">New ingredient in step %1$d, e.g. “2 dl cream, cold”</string>
     <string name="recipe_editor_ingredient_add">Add ingredient</string>
     <string name="recipe_editor_ingredient_add_header">Heading</string>
     <string name="recipe_editor_ingredient_amount">Amount</string>

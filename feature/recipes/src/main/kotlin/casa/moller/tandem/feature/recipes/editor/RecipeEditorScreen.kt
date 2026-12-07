@@ -748,6 +748,10 @@ private fun QuickAdd(stepIndex: Int, onAction: (RecipeEditorAction) -> Unit) {
         onAction(RecipeEditorAction.AddIngredient(stepIndex, typed))
         typed = ""
     }
+    // Every step has this field: TalkBack hears which step it adds to, after what is typed so far.
+    val description = listOf(typed, stringResource(R.string.recipe_editor_ingredient_quick_for, stepIndex + 1))
+        .filter { it.isNotBlank() }
+        .joinToString(", ")
     Row(
         modifier = Modifier.heightIn(min = TOUCH_TARGET),
         verticalAlignment = Alignment.CenterVertically,
@@ -760,7 +764,7 @@ private fun QuickAdd(stepIndex: Int, onAction: (RecipeEditorAction) -> Unit) {
             leadingIcon = null,
             imeAction = ImeAction.Done,
             keyboardActions = KeyboardActions(onDone = { add() }),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = description },
         )
         IconButton(onClick = add, modifier = Modifier.size(TOUCH_TARGET)) {
             Icon(TandemIcons.Add, contentDescription = stringResource(R.string.recipe_editor_ingredient_add_to, stepIndex + 1))
