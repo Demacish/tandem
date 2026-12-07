@@ -193,11 +193,15 @@ jobs:
       - name: Contract tests (Fas 0)
         run: ./gradlew --stacktrace :contract-tests:test
 
+      # Every later step runs with !cancelled(): one red phase must not hide the others. Without
+      # their tokens the classes skip themselves and their steps look green (Tandoor watch from
+      # 2026-11-24 on: 2.7.7's new login limit failed Fas 0 and every phase after it went untested).
       # Fas 0 needs an account without tokens and uses up the login throttle, so the Fas 1 tokens
       # are created only now, directly in the database (never printed: masked before use).
       # Also: a second member of the space ("user" group) and one recipe whose created_at and
       # updated_at lie 30 days back, which the API cannot set (new=true, updatedon_gte).
       - name: Create Fas 1 tokens, a second member and a back-dated recipe
+        if: ${{ !cancelled() }}
         run: |
           tokens="$(docker exec -w /opt/recipes \
             -e CONTRACT_USERNAME="$TANDOOR_USERNAME" \
@@ -240,6 +244,7 @@ jobs:
 
       # --no-configuration-cache: the test JVM must see the tokens created in the previous step.
       - name: Contract tests (Fas 1)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.Phase1ContractTest'
@@ -248,6 +253,7 @@ jobs:
       # user and the other member are put into one household; a guest member (group "guest",
       # read-only, plan #42) gets a token. Created in the database like the Fas 1 tokens.
       - name: Create the Fas 2 household and a guest member
+        if: ${{ !cancelled() }}
         run: |
           token="$(docker exec -w /opt/recipes \
             -e CONTRACT_USERNAME="$TANDOOR_USERNAME" -e READER_USERNAME="$TANDOOR_READER_USERNAME" \
@@ -300,6 +306,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Contract tests (Fas 2)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.Phase2ContractTest'
@@ -307,6 +314,7 @@ jobs:
       # Fas 2 (inköp-data lane): the shopping list's writes exactly as the app's outbox sends them.
       # A step of its own after Phase2ContractTest, so it can never change that test's facts.
       - name: Contract tests (Fas 2, the app's shopping writes)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.ShoppingWritesContractTest'
@@ -314,6 +322,7 @@ jobs:
       # Fas 2 (böcker lane): books, favourites, "Vill laga" and the roles exactly as the app sends
       # and reads them. A step of its own after Phase2ContractTest, like the shopping writes.
       - name: Contract tests (Fas 2, the app's book writes)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.BookWritesContractTest'
@@ -321,6 +330,7 @@ jobs:
       # 0.3.0 komplettering: who else is in the household ("Delad med: …", plan 8.6), recorded into fas2/.
       # A step of its own after Phase2ContractTest, like the shopping and book writes.
       - name: Contract tests (Fas 2, household members)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.HouseholdMembersContractTest'
@@ -328,6 +338,7 @@ jobs:
       # Fas S (0.4.0 "Skafferi & drycker"): a fourth member in a SECOND household, so household
       # scoping of on-hand flags, the inventory and makenow can be seen (PhaseSContractTest).
       - name: Create the Fas S outsider (another household)
+        if: ${{ !cancelled() }}
         run: |
           token="$(docker exec -w /opt/recipes -e CONTRACT_USERNAME="$TANDOOR_USERNAME" \
             tandoor /opt/recipes/venv/bin/python manage.py shell -c '
@@ -366,6 +377,7 @@ jobs:
           echo "TANDOOR_OUTSIDER_TOKEN=${token}" >> "$GITHUB_ENV"
 
       - name: Contract tests (Fas S)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.PhaseSContractTest'
@@ -376,6 +388,7 @@ jobs:
       # ai-import without a provider, image_url). A step of its own after PhaseSContractTest, so it
       # can never change that test's facts.
       - name: Contract tests (Fas 3, the app's recipe writes and import)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.Phase3ContractTest'
@@ -384,6 +397,7 @@ jobs:
       # and the shared link (#38), ai-step-sort without a provider (#40), removing a recipe image,
       # and whether a step-only change moves the recipe's updated_at. Its own step after Fas 3.
       - name: Contract tests (Fas 4, Fas 3's leftovers)
+        if: ${{ !cancelled() }}
         run: >-
           ./gradlew --stacktrace --no-configuration-cache :contract-tests:test
           --tests 'casa.moller.tandem.contract.Phase4Fas3RestContractTest'

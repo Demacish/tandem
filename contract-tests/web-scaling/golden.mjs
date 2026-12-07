@@ -31,8 +31,16 @@ if (!srcDir || !recordingsDir || !outFile) {
     console.error("usage: node golden.mjs <tandoor-src> <fas1-recordings-dir> <out-file> [--compare <golden>]");
     process.exit(2);
 }
+// Without Phase1ContractTest's recordings there is nothing to scale: say so instead of a bare ENOENT.
+if (!fs.existsSync(recordingsDir) || !fs.statSync(recordingsDir).isDirectory()) {
+    console.error(
+        `::error::No Fas 1 recordings in ${recordingsDir}: Phase1ContractTest did not run or recorded nothing ` +
+            '(see the step "Contract tests (Fas 1)"), so the golden table cannot be built.',
+    );
+    process.exit(1);
+}
 
-const read = (relative) => fs.readFileSync(path.join(srcDir, relative), "utf8");
+const read =(relative) => fs.readFileSync(path.join(srcDir, relative), "utf8");
 
 // --- 1. Guard: the template rules re-stated below must still be in the frontend -------------
 
