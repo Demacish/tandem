@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -185,7 +184,8 @@ private fun BuildsOnChip(label: String, selected: Boolean, number: Int, onClick:
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // Wraps rather than cuts: "Föregående steg" stays whole at font scale 2; only a very long step name ends in "…".
+        label = { Text(text = label, maxLines = BUILDS_ON_CHIP_MAX_LINES, overflow = TextOverflow.Ellipsis) },
         leadingIcon = if (selected) {
             { Icon(TandemIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
         } else {
@@ -193,7 +193,6 @@ private fun BuildsOnChip(label: String, selected: Boolean, number: Int, onClick:
         },
         modifier = Modifier
             .heightIn(min = TOUCH_TARGET)
-            .widthIn(max = BUILDS_ON_CHIP_MAX_WIDTH)
             .semantics { contentDescription = description },
     )
 }
@@ -398,5 +397,4 @@ fun propertyFieldTag(typeId: Long): String = "recipe-editor:property:$typeId"
 
 private val TOUCH_TARGET = 48.dp
 
-/** A step name in a "Bygger på" chip is cut off here, so a long name does not take the whole row. */
-private val BUILDS_ON_CHIP_MAX_WIDTH = 240.dp
+private const val BUILDS_ON_CHIP_MAX_LINES = 2
