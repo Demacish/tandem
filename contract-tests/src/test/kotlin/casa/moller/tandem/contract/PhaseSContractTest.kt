@@ -261,7 +261,8 @@ class PhaseSContractTest {
                 if (name == "Kyl") "inventory-location-create" else "inventory-location-create-$name",
                 "POST",
                 "/api/inventory-location/",
-                obj("name" to name, "is_freezer" to freezer, "household" to own),
+                // As the app sends it (PantryLocations.householdFields): 2.7.9 reads only household_id.
+                obj("name" to name, "is_freezer" to freezer, "household" to own, "household_id" to own.longAt("id")),
                 record = name != "Skafferi",
             )
             if (name == "Kyl") {
@@ -294,7 +295,7 @@ class PhaseSContractTest {
             "inventory-location-create-as-guest",
             "POST",
             "/api/inventory-location/",
-            obj("name" to "Gästens kyl", "is_freezer" to false, "household" to own),
+            obj("name" to "Gästens kyl", "is_freezer" to false, "household" to own, "household_id" to own.longAt("id")),
             token = env.guestToken,
         )
         observe("inventoryLocation.guest.create", describe(guestCreate, includeBody = false))

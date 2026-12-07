@@ -117,6 +117,32 @@ class PantrySyncTest {
         assertEquals(FakePantryTandoor.OWN_HOUSEHOLD_NAME, household.getValue("name").jsonPrimitive.content)
     }
 
+    /**
+     * Tandoor 2.7.9 no longer translates `household {id}` into `household_id` (upstream b6f8e583): a
+     * location created without `household_id` is a 500 there. The app sends both, so the location
+     * and the entry in it reach every version (the object for those before 2.7.3).
+     */
+    @Test
+    fun aNewLocationAlsoNamesItsHouseholdById() = forEachVersion {
+        tandoor.householdOnlyById = true
+        offline()
+        val fridge = value(pantry.createLocation("Kyl", isFreezer = false))
+        value(pantry.addEntry(InventoryEntryDraft(fridge.id, "grädde", amount = 2.0, unitName = "dl")))
+        online()
+        drainAll()
+
+        val location = tandoor.locations().single()
+        assertEquals(FakePantryTandoor.OWN_HOUSEHOLD, location.householdId)
+        assertEquals(location.id, tandoor.entries().single().locationId)
+        val (_, body) = tandoor.requests("POST", "/api/inventory-location/").single()
+        val sent = Json.parseToJsonElement(body).jsonObject
+        assertEquals(FakePantryTandoor.OWN_HOUSEHOLD.toString(), sent.getValue("household_id").jsonPrimitive.content)
+        assertEquals(FakePantryTandoor.OWN_HOUSEHOLD_NAME, sent.getValue("household").jsonObject.getValue("name").jsonPrimitive.content)
+        val (_, entryBody) = tandoor.requests("POST", "/api/inventory-entry/").single()
+        val nested = Json.parseToJsonElement(entryBody).jsonObject.getValue("inventory_location").jsonObject
+        assertEquals(FakePantryTandoor.OWN_HOUSEHOLD.toString(), nested.getValue("household_id").jsonPrimitive.content)
+    }
+
     @Test
     fun onlyTheAccountsHouseholdIsShownFromTheSpaceWideLists() = forEachVersion {
         val own = tandoor.seedLocation("Kyl")
