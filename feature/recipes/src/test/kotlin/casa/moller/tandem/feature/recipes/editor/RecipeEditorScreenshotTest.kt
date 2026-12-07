@@ -1,7 +1,9 @@
 package casa.moller.tandem.feature.recipes.editor
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.ui.navigation.AppChrome
 import casa.moller.tandem.feature.recipes.PHONE
@@ -22,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
  * Reference images of the recipe editor (#22, plan §8.9; `src/test/screenshots/editor/`): a new
  * recipe empty and without a name, a stored recipe being edited (phone, tall phone, landscape,
  * tablet in both orientations, dark, font scale 2, Swedish and English), the kept edit after a
- * conflict, a guest, and the loading and unknown states.
+ * conflict, a guest, "Bygger på" on a later step, and the loading and unknown states.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,6 +57,26 @@ class RecipeEditorScreenshotTest {
     @Test
     @Config(qualifiers = "sv-$TABLET")
     fun editingOptionsTablet() = capture("tablet_editor_options_light_sv", RecipeEditorShot.EDITING_OPTIONS)
+
+    /** "Bygger på" on the third step, scrolled into view: both earlier steps chosen. */
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun editingBuildsOn() =
+        capture("phone_tall_editor_builds_on_light_sv", RecipeEditorShot.EDITING_BUILDS_ON, scrollTo = stepBuildsOnTag(2))
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun editingBuildsOnDark() =
+        capture("phone_tall_editor_builds_on_dark", RecipeEditorShot.EDITING_BUILDS_ON, darkTheme = true, scrollTo = stepBuildsOnTag(2))
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun editingBuildsOnFontScale2() = capture(
+        "phone_tall_editor_builds_on_font2_light_sv",
+        RecipeEditorShot.EDITING_BUILDS_ON,
+        fontScale = 2f,
+        scrollTo = stepBuildsOnTag(2),
+    )
 
     @Test
     @Config(qualifiers = "sv-$PHONE")
@@ -135,9 +157,19 @@ class RecipeEditorScreenshotTest {
     @Config(qualifiers = "sv-$TABLET")
     fun editingOriginalTablet() = capture("tablet_editor_original_light_sv", RecipeEditorShot.EDITING_ORIGINAL)
 
-    private fun capture(name: String, shot: RecipeEditorShot, darkTheme: Boolean = false, fontScale: Float? = null) {
+    private fun capture(
+        name: String,
+        shot: RecipeEditorShot,
+        darkTheme: Boolean = false,
+        fontScale: Float? = null,
+        scrollTo: String? = null,
+    ) {
         composeRule.setContent { TestFrame(darkTheme = darkTheme, chrome = AppChrome(), fontScale = fontScale) { shot.content() } }
         composeRule.waitForIdle()
+        if (scrollTo != null) {
+            composeRule.onNodeWithTag(scrollTo).performScrollTo()
+            composeRule.waitForIdle()
+        }
         composeRule.onRoot().captureRoboImage("$DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH/editor/$name.png")
     }
 }

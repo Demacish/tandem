@@ -72,6 +72,19 @@ internal object RecipeEditorSamples {
         ),
     )
 
+    /** "Bygger på" (the exact table): the sauce uses both earlier steps, the pasta builds on nothing before it. */
+    val withBuildsOn: RecipeDraft = filled.copy(
+        steps = filled.steps.mapIndexed { i, step -> if (i == 1) step.copy(buildsOn = emptyList()) else step } +
+            DraftStep(
+                id = 3,
+                name = "Vänd ihop",
+                instruction = "Vänd ner pastan i såsen och späd med pastavattnet.",
+                buildsOn = listOf(1, 2),
+            ),
+    )
+
+    fun editingBuildsOn() = editing().copy(draft = withBuildsOn)
+
     fun editingOptions() = editing().copy(
         draft = withOptions,
         propertyTypes = listOf(PropertyType(3, "Fett", "g"), PropertyType(4, "Kolhydrater", "g")),
@@ -124,6 +137,7 @@ internal enum class RecipeEditorShot(val content: @Composable () -> Unit) {
 
     // Fas 4 (#22): a step with its flags, sub-recipe and file; the recipe's own nutrition; the sub-recipe sheet.
     EDITING_OPTIONS({ Editor(RecipeEditorSamples.editingOptions()) }),
+    EDITING_BUILDS_ON({ Editor(RecipeEditorSamples.editingBuildsOn()) }),
     LINK_PICKER({ Surface { StepLinkContent(RecipeEditorSamples.linkPicker, onAction = {}) } }),
     LINK_PICKER_EMPTY({ Surface { StepLinkContent(StepLinkPicker(step = 0, query = "fisk"), onAction = {}) } }),
 }

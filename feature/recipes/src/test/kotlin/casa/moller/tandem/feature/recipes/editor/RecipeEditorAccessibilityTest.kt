@@ -1,6 +1,8 @@
 package casa.moller.tandem.feature.recipes.editor
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.testing.accessibility.assertAccessible
 import casa.moller.tandem.feature.recipes.PHONE
@@ -27,9 +29,13 @@ class RecipeEditorAccessibilityTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun check(shot: RecipeEditorShot, darkTheme: Boolean = false, fontScale: Float? = null) {
+    private fun check(shot: RecipeEditorShot, darkTheme: Boolean = false, fontScale: Float? = null, scrollTo: String? = null) {
         composeRule.setContent { TestFrame(darkTheme = darkTheme, fontScale = fontScale) { shot.content() } }
         composeRule.waitForIdle()
+        if (scrollTo != null) {
+            composeRule.onNodeWithTag(scrollTo).performScrollTo()
+            composeRule.waitForIdle()
+        }
         composeRule.assertAccessible()
     }
 
@@ -50,6 +56,19 @@ class RecipeEditorAccessibilityTest {
     @Test
     @Config(qualifiers = PHONE_TALL)
     fun editingOptionsFontScale2() = check(RecipeEditorShot.EDITING_OPTIONS, fontScale = 2f)
+
+    /** "Bygger på" scrolled into view: every chip says which step it belongs to, so none sounds like another. */
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun editingBuildsOn() = check(RecipeEditorShot.EDITING_BUILDS_ON, scrollTo = stepBuildsOnTag(2))
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun editingBuildsOnDark() = check(RecipeEditorShot.EDITING_BUILDS_ON, darkTheme = true, scrollTo = stepBuildsOnTag(2))
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun editingBuildsOnFontScale2() = check(RecipeEditorShot.EDITING_BUILDS_ON, fontScale = 2f, scrollTo = stepBuildsOnTag(2))
 
     @Test
     fun linkPicker() = check(RecipeEditorShot.LINK_PICKER)
