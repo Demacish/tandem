@@ -524,7 +524,7 @@ class Phase2ContractTest {
         val fromRecipe = pageOrArray(fullList().json).filter { it.objAt("list_recipe_data")?.longAt("recipe") == recipe }
         observe("recipeShopping.entries.foods", amounts(fromRecipe))
         observe("recipeShopping.entries.ingredientSet", fromRecipe.isNotEmpty() && fromRecipe.all { it.longAt("ingredient") != null })
-        // Tandoor 2.7.3 answers this PUT with a 500 (RECIPE_SHOPPING_PUT_BROKEN). The app never calls
+        // Tandoor 2.7.3 and later answer this PUT with a 500 (recipeShoppingPutBroken). The app never calls
         // it; the list recipe of the next steps is then made the app's way (ShoppingPayloads), so the
         // PATCH of the servings and the DELETE, which the app does use, are still checked.
         val viaAppRoute = fromRecipe.isEmpty() && put.status >= SERVER_ERROR
@@ -1326,13 +1326,23 @@ class Phase2ContractTest {
         )
 
         /**
-         * Releases whose `PUT /api/recipe/{id}/shopping/` with ingredient ids answers 500: 2.7.3 filters
-         * the ids into a `values_list` QuerySet that `RecipeShoppingEditor._add_ingredients` reads as
-         * Ingredient objects (`x.food` on an int; upstream commit a4f91e5, "fix shopping sub endpoint
-         * ingredient filter"). A Tandoor bug in an endpoint the app does not call; the list recipe's
-         * own facts are checked through the app's route instead ([listRecipeTheAppsWay]).
+         * Tandoor 2.7.9 (GHSA-r966-7v5h-6rm2): only a book's owner may add recipes to it;
+         * `RecipeBookEntrySerializer` answers anyone else, also a member the book is shared with, 404.
+         * The app adds recipes only to the user's own books (plan 3.7, `DataProblem.NOT_OWNER`).
          */
-        val RECIPE_SHOPPING_PUT_BROKEN: Set<String> = setOf("2.7.3")
+        val SINCE_2_7_9: Map<String, Any?> = linkedMapOf(
+            "recipeBook.sharedMember.addEntry.status" to 404,
+        )
+
+        /**
+         * Releases whose `PUT /api/recipe/{id}/shopping/` with ingredient ids answers 500: from 2.7.3 on
+         * the ids are filtered into a `values_list` QuerySet that `RecipeShoppingEditor._add_ingredients`
+         * reads as Ingredient objects (`x.food` on an int; upstream commit a4f91e5, "fix shopping sub
+         * endpoint ingredient filter"), unchanged up to 2.7.9 (seen on 2.7.6 and 2.7.9). A Tandoor bug
+         * in an endpoint the app does not call; the list recipe's own facts are checked through the
+         * app's route instead ([listRecipeTheAppsWay]). A release that fixes it turns the run red again.
+         */
+        fun recipeShoppingPutBroken(version: String?): Boolean = TandoorRelease.atLeast(version, 2, 7, 3)
 
         /** What a broken PUT changes: the PUT itself and the entries it should have made. */
         val WITH_BROKEN_RECIPE_SHOPPING_PUT: Map<String, Any?> = linkedMapOf(
@@ -1348,7 +1358,8 @@ class Phase2ContractTest {
         fun expectationsOf(version: String?): List<String> = buildList {
             add("EXPECTED")
             if (TandoorRelease.atLeast(version, 2, 7, 3)) add("SINCE_2_7_3")
-            if (version in RECIPE_SHOPPING_PUT_BROKEN) add("WITH_BROKEN_RECIPE_SHOPPING_PUT")
+            if (TandoorRelease.atLeast(version, 2, 7, 9)) add("SINCE_2_7_9")
+            if (recipeShoppingPutBroken(version)) add("WITH_BROKEN_RECIPE_SHOPPING_PUT")
         }
 
         /** [EXPECTED] for the server's [version], with the later releases' differences. */
@@ -1356,6 +1367,7 @@ class Phase2ContractTest {
             val expected = LinkedHashMap(EXPECTED)
             val sets = expectationsOf(version)
             if ("SINCE_2_7_3" in sets) expected.putAll(SINCE_2_7_3)
+            if ("SINCE_2_7_9" in sets) expected.putAll(SINCE_2_7_9)
             if ("WITH_BROKEN_RECIPE_SHOPPING_PUT" in sets) {
                 expected.putAll(WITH_BROKEN_RECIPE_SHOPPING_PUT)
                 NOT_WITH_BROKEN_RECIPE_SHOPPING_PUT.forEach(expected::remove)

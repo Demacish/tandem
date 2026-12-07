@@ -299,6 +299,19 @@ class PhaseSContractTest {
             token = env.guestToken,
         )
         observe("inventoryLocation.guest.create", describe(guestCreate, includeBody = false))
+
+        // The household only as the object, as the app sent it before PantryLocations.householdFields:
+        // 2.7.9 no longer translates it into household_id (upstream b6f8e583), so the database refuses
+        // the row. Deleted again where it was created, so the later facts do not change.
+        val objectOnly = api(
+            "inventory-location-create-household-object-only",
+            "POST",
+            "/api/inventory-location/",
+            obj("name" to "Bara hushållsobjekt", "is_freezer" to false, "household" to own),
+            record = false,
+        )
+        observe("inventoryLocation.createObjectOnly.status", objectOnly.status)
+        objOf(objectOnly)?.longAt("id")?.let { api("cleanup", "DELETE", "/api/inventory-location/$it/", record = false) }
     }
 
     // --- b. Inventory: entries and the log --------------------------------------------------------
@@ -1148,6 +1161,7 @@ class PhaseSContractTest {
             "inventoryLocation.guest.list.status" to 403,
             "inventoryLocation.guest.create.status" to 403,
             "inventoryLocation.createNoHousehold.status" to 400,
+            "inventoryLocation.createObjectOnly.status" to 201,
             // Locations and entries are SPACE-wide: another household sees them (the app filters by household).
             "inventoryLocation.outsider.names" to listOf("Frys", "Kyl", "Skafferiet"),
             "inventoryLocation.delete.status" to 204,
@@ -1291,15 +1305,24 @@ class PhaseSContractTest {
         /**
          * Releases whose `POST /api/inventory-location/` without `household` answers 500 instead of
          * 400: 2.7.3 made `household` read-only and `household_id` optional, so the missing household
-         * reaches the database (NOT NULL). The app never sends a location without its household
-         * (PantryOutboxHandlers refuses it locally), so only the documented status changes.
+         * reaches the database (NOT NULL); unchanged up to 2.7.9. The app never sends a location
+         * without its household (PantryOutboxHandlers refuses it locally), so only the documented
+         * status changes.
          */
-        val NO_HOUSEHOLD_IS_A_SERVER_ERROR: Set<String> = setOf("2.7.3")
+        fun noHouseholdIsAServerError(version: String?): Boolean = TandoorRelease.atLeast(version, 2, 7, 3)
+
+        /**
+         * Releases that take a new location's household only from `household_id`: 2.7.9 dropped the
+         * translation of the `household` object (upstream b6f8e583), so the object alone is the same
+         * 500. The app sends both (PantryLocations.householdFields).
+         */
+        fun householdOnlyById(version: String?): Boolean = TandoorRelease.atLeast(version, 2, 7, 9)
 
         /** [EXPECTED] for the server's [version]. */
         fun expectedFor(version: String?): Map<String, Any?> {
             val expected = LinkedHashMap(EXPECTED)
-            if (version in NO_HOUSEHOLD_IS_A_SERVER_ERROR) expected["inventoryLocation.createNoHousehold.status"] = 500
+            if (noHouseholdIsAServerError(version)) expected["inventoryLocation.createNoHousehold.status"] = 500
+            if (householdOnlyById(version)) expected["inventoryLocation.createObjectOnly.status"] = 500
             return expected
         }
     }
