@@ -320,7 +320,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
             ingredients = display?.takeIf { showOverview }?.ingredients.orEmpty(),
             steps = steps,
             table = table,
-            showTable = choices.showTable && table != null,
+            showTable = choices.showTable,
             sourceUrl = recipe?.sourceUrl?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
             preferences = sources.preferences,
             refreshing = detail.refreshing || manualRefreshing,

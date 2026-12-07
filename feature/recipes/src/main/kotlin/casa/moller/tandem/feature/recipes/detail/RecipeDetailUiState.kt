@@ -28,7 +28,8 @@ import kotlin.time.Instant
  * @property steps the steps, with their ingredients scaled and their templates rendered.
  * @property table [steps] as a table (Cooking for Engineers style), null when the recipe has no
  *   ingredient or no step that uses one; then the screen offers no table.
- * @property showTable the user picked the table instead of the step list (this screen only).
+ * @property showTable the user picked the table instead of the step list (this screen only); the
+ *   screen shows it only while there is a [table].
  * @property preferences the user's Tandoor preferences the amounts were formatted with.
  * @property refreshing a refresh from the server runs (quiet indicator).
  * @property error why the last refresh failed; with a stored detail the screen keeps showing it.

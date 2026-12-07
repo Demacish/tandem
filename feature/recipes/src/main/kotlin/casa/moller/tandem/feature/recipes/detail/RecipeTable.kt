@@ -17,11 +17,7 @@ import casa.moller.tandem.core.domain.recipe.IngredientRow
  *   span no rows, so the table lists them above itself.
  */
 @Immutable
-data class RecipeTable(
-    val rows: List<IngredientRow.Item>,
-    val steps: List<TableStep>,
-    val before: List<StepItem>,
-) {
+data class RecipeTable(val rows: List<IngredientRow.Item>, val steps: List<TableStep>, val before: List<StepItem>) {
     /** For each row, the index in [steps] of the first step that uses it (where its cell ends). */
     val firstStepOfRow: List<Int>
         get() = rows.indices.map { row -> steps.indexOfFirst { row < it.rowCount } }
