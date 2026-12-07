@@ -19,6 +19,8 @@ import casa.moller.tandem.core.model.recipe.RecipeEditStatus
 import casa.moller.tandem.core.model.recipe.RecipeProperty
 import casa.moller.tandem.core.model.recipe.RecipeQuery
 import casa.moller.tandem.core.model.recipe.RecipeSort
+import casa.moller.tandem.core.model.recipe.withStepMoved
+import casa.moller.tandem.core.model.recipe.withoutStep
 import casa.moller.tandem.feature.recipes.R
 import casa.moller.tandem.feature.recipes.recipeimport.ImportFiles
 import dagger.assisted.Assisted
@@ -260,6 +262,10 @@ class RecipeEditorViewModel @AssistedInject constructor(
 
             is RecipeEditorAction.SetStepFile -> editStep(action.step) { it.copy(file = action.file) }
 
+            is RecipeEditorAction.SetStepBuildsOn -> editStep(action.step) { step ->
+                step.copy(buildsOn = action.buildsOn?.filter { it in 1..action.step }?.distinct()?.sorted())
+            }
+
             is RecipeEditorAction.AddProperty -> addProperty(action.type)
 
             is RecipeEditorAction.SetPropertyAmount -> setPropertyAmount(action.typeId, action.text)
@@ -302,7 +308,7 @@ class RecipeEditorViewModel @AssistedInject constructor(
         val target = if (up) step - 1 else step + 1
         val current = draft.value ?: return
         if (step !in current.steps.indices || target !in current.steps.indices) return
-        edit { it.copy(steps = it.steps.moved(step, up)) }
+        edit { it.copy(steps = it.steps.withStepMoved(step, up)) }
         forgetLineAmounts()
         effectChannel.trySend(RecipeEditorEffect.Announce(R.string.recipe_editor_step_moved, step + 1, target + 1))
     }
@@ -321,7 +327,7 @@ class RecipeEditorViewModel @AssistedInject constructor(
         val current = draft.value ?: return
         val gone = current.steps.getOrNull(step) ?: return
         removed = Removal(current, amountTexts.value)
-        edit { it.copy(steps = it.steps.filterIndexed { index, _ -> index != step }) }
+        edit { it.copy(steps = it.steps.withoutStep(step)) }
         forgetLineAmounts()
         val blank = gone.isEmpty && gone.timeMinutes == 0 && gone.ingredients.isEmpty()
         effectChannel.trySend(

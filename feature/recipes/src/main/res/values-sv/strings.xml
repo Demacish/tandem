@@ -113,7 +113,7 @@
     </plurals>
     <string name="recipe_detail_view_list">Lista</string>
     <string name="recipe_detail_view_table">Tabell</string>
-    <string name="recipe_detail_table_hint">Läs från vänster till höger: varje steg gör något med ingredienserna bredvid och allt ovanför.</string>
+    <string name="recipe_detail_table_hint">Läs från vänster till höger: varje steg gör något med allt som står bredvid det.</string>
     <string name="recipe_detail_table_before">Först</string>
     <string name="recipe_detail_table_step">Steg %1$d</string>
     <string name="recipe_detail_open_step_recipe">Öppna receptet</string>

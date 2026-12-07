@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import casa.moller.tandem.core.designsystem.component.TandemTextButton
 import casa.moller.tandem.core.designsystem.component.TandemTextField
 import casa.moller.tandem.core.designsystem.icon.Add
+import casa.moller.tandem.core.designsystem.icon.Check
 import casa.moller.tandem.core.designsystem.icon.Delete
 import casa.moller.tandem.core.designsystem.icon.Search
 import casa.moller.tandem.core.designsystem.icon.TandemIcons
@@ -118,6 +122,80 @@ internal fun StepOptions(index: Int, step: DraftStep, onAction: (RecipeEditorAct
             }
         }
     }
+}
+
+/**
+ * "Bygger på": which earlier steps the step at [index] builds on, for the recipe as a table.
+ * "Föregående steg" (nothing chosen) is where every step starts and gives the simple table; "Inget
+ * tidigare steg" starts something new beside the rest (a sauce on the side); the numbered chips
+ * pick earlier steps. The first step has nothing to build on, so it shows nothing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BuildsOnChoice(index: Int, steps: List<DraftStep>, onAction: (RecipeEditorAction) -> Unit) {
+    if (index == 0 || index !in steps.indices) return
+    val spacing = TandemTheme.spacing
+    val chosen = steps[index].buildsOn
+    val number = index + 1
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs), modifier = Modifier.testTag(stepBuildsOnTag(index))) {
+        Text(text = stringResource(R.string.recipe_editor_step_builds_on), style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = stringResource(R.string.recipe_editor_step_builds_on_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            BuildsOnChip(
+                label = stringResource(R.string.recipe_editor_step_builds_on_previous),
+                selected = chosen == null,
+                number = number,
+                onClick = { onAction(RecipeEditorAction.SetStepBuildsOn(index, null)) },
+            )
+            BuildsOnChip(
+                label = stringResource(R.string.recipe_editor_step_builds_on_none),
+                selected = chosen?.isEmpty() == true,
+                number = number,
+                onClick = { onAction(RecipeEditorAction.SetStepBuildsOn(index, emptyList())) },
+            )
+            (1..index).forEach { earlier ->
+                val name = steps[earlier - 1].name.trim()
+                val selected = chosen?.contains(earlier) == true
+                BuildsOnChip(
+                    label = if (name.isEmpty()) {
+                        stringResource(R.string.recipe_editor_step_builds_on_step, earlier)
+                    } else {
+                        stringResource(R.string.recipe_editor_step_builds_on_named, earlier, name)
+                    },
+                    selected = selected,
+                    number = number,
+                    onClick = {
+                        val next = chosen.orEmpty().toSet().let { if (selected) it - earlier else it + earlier }
+                        onAction(RecipeEditorAction.SetStepBuildsOn(index, next.sorted()))
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** One choice of [BuildsOnChoice]; TalkBack hears which step it belongs to ("Steg 3 bygger på: Steg 1"). */
+@Composable
+private fun BuildsOnChip(label: String, selected: Boolean, number: Int, onClick: () -> Unit) {
+    val description = stringResource(R.string.recipe_editor_step_builds_on_for, number, label)
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = if (selected) {
+            { Icon(TandemIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+        modifier = Modifier
+            .heightIn(min = TOUCH_TARGET)
+            .widthIn(max = BUILDS_ON_CHIP_MAX_WIDTH)
+            .semantics { contentDescription = description },
+    )
 }
 
 /** A sub-recipe or file on a step: what it is, and the way to take it off. */
@@ -309,6 +387,9 @@ fun stepIngredientsTag(step: Int): String = "recipe-editor:step:$step:ingredient
 
 fun stepLinkTag(step: Int): String = "recipe-editor:step:$step:link"
 
+/** The step's "Bygger på" choice (tests). */
+fun stepBuildsOnTag(step: Int): String = "recipe-editor:step:$step:builds-on"
+
 fun linkRecipeTag(recipeId: Long): String = "recipe-editor:link:$recipeId"
 
 fun propertyTypeTag(typeId: Long): String = "recipe-editor:property-type:$typeId"
@@ -316,3 +397,6 @@ fun propertyTypeTag(typeId: Long): String = "recipe-editor:property-type:$typeId
 fun propertyFieldTag(typeId: Long): String = "recipe-editor:property:$typeId"
 
 private val TOUCH_TARGET = 48.dp
+
+/** A step name in a "Bygger på" chip is cut off here, so a long name does not take the whole row. */
+private val BUILDS_ON_CHIP_MAX_WIDTH = 240.dp

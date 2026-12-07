@@ -24,6 +24,7 @@ import casa.moller.tandem.core.model.recipe.Recipe
 import casa.moller.tandem.core.model.recipe.RecipeQuery
 import casa.moller.tandem.core.model.recipe.RecipeSort
 import casa.moller.tandem.core.model.recipe.Step
+import casa.moller.tandem.core.model.recipe.StepFlow
 import casa.moller.tandem.core.model.recipe.StepRecipeRef
 import casa.moller.tandem.core.model.recipe.UnitConversion
 import casa.moller.tandem.core.network.api.RecipeListQuery
@@ -146,18 +147,23 @@ private fun RecipeDto.nutritionPresence(): NutritionPresence = when {
     else -> NutritionPresence.NONE
 }
 
-private fun StepDto.toStep(index: Int, images: ImageResolver): Step = Step(
-    id = id ?: -(index + 1L),
-    name = name,
-    instruction = instruction,
-    timeMinutes = time.coerceAtLeast(0),
-    order = order,
-    ingredients = ingredients.mapIndexed { position, ingredient -> ingredient.toIngredient(position) },
-    showAsHeader = showAsHeader,
-    showIngredientsTable = showIngredientsTable,
-    stepRecipe = stepRecipe?.let { StepRecipeRef(recipeId = it, name = stepRecipeName()) },
-    imageUrl = images.resolve(filePreview()),
-)
+private fun StepDto.toStep(index: Int, images: ImageResolver): Step {
+    // The table's "Bygger på" rides in the text as a comment (StepFlow); the app shows the text without it.
+    val flow = StepFlow.parse(instruction)
+    return Step(
+        id = id ?: -(index + 1L),
+        name = name,
+        instruction = flow.text,
+        timeMinutes = time.coerceAtLeast(0),
+        order = order,
+        ingredients = ingredients.mapIndexed { position, ingredient -> ingredient.toIngredient(position) },
+        showAsHeader = showAsHeader,
+        showIngredientsTable = showIngredientsTable,
+        stepRecipe = stepRecipe?.let { StepRecipeRef(recipeId = it, name = stepRecipeName()) },
+        imageUrl = images.resolve(filePreview()),
+        buildsOn = flow.buildsOn,
+    )
+}
 
 private fun IngredientDto.toIngredient(position: Int): Ingredient = Ingredient(
     id = id ?: -(position + 1L),

@@ -123,6 +123,13 @@
     <string name="recipe_editor_step_show_as_header_for">Step %1$d: show the name as a heading</string>
     <string name="recipe_editor_step_show_ingredients">Show the ingredients with the step</string>
     <string name="recipe_editor_step_show_ingredients_for">Step %1$d: show the ingredients with the step</string>
+    <string name="recipe_editor_step_builds_on">Builds on</string>
+    <string name="recipe_editor_step_builds_on_hint">For the recipe as a table: which earlier steps this step carries on with.</string>
+    <string name="recipe_editor_step_builds_on_previous">Previous step</string>
+    <string name="recipe_editor_step_builds_on_none">No earlier step</string>
+    <string name="recipe_editor_step_builds_on_step">Step %1$d</string>
+    <string name="recipe_editor_step_builds_on_named">%1$d. %2$s</string>
+    <string name="recipe_editor_step_builds_on_for">Step %1$d builds on: %2$s</string>
     <string name="recipe_editor_step_link">Link a sub-recipe</string>
     <string name="recipe_editor_step_link_for">Link a sub-recipe to step %1$d</string>
     <string name="recipe_editor_step_linked">Sub-recipe: %1$s</string>

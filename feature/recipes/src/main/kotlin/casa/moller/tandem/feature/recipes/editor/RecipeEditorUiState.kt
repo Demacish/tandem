@@ -165,6 +165,12 @@ sealed interface RecipeEditorAction {
     /** The file of [step]: one just chosen (with its `content://` uri), or null to take it off. */
     data class SetStepFile(val step: Int, val file: StepFile?) : RecipeEditorAction
 
+    /**
+     * Which earlier steps the step at [step] (0-based) builds on, for the recipe as a table: 1-based
+     * step numbers, null for "the step before" (not chosen), empty for "no earlier step".
+     */
+    data class SetStepBuildsOn(val step: Int, val buildsOn: List<Int>?) : RecipeEditorAction
+
     /** A value of [type] on the recipe itself, not filled in yet. */
     data class AddProperty(val type: PropertyType) : RecipeEditorAction
 

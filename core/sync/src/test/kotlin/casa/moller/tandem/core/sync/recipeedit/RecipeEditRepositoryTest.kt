@@ -174,6 +174,32 @@ class RecipeEditRepositoryTest {
         assertTrue(outbox().isEmpty())
     }
 
+    /** The table's "Bygger på" travels in the step's text as a comment, and comes back off it. */
+    @Test
+    fun aStepsBuildsOnIsSentInItsTextAndReadBackWithoutIt() = forEachVersion {
+        ok(graph.recipes.refreshRecipe(PASTA))
+        val draft = checkNotNull(repo.observeDraft(PASTA).first())
+        val sauce = draft.steps[2]
+        val edited = draft.copy(
+            steps = listOf(draft.steps[0], draft.steps[1].copy(buildsOn = emptyList()), sauce.copy(buildsOn = listOf(2, 1))),
+        )
+        ok(repo.updateRecipe(PASTA, edited))
+        val local = checkNotNull(graph.recipes.observeStoredRecipe(PASTA).first().recipe)
+        assertEquals(listOf(null, emptyList(), listOf(1, 2)), local.steps.sortedBy { it.order }.map { it.buildsOn })
+        assertEquals(sauce.instruction.trim(), local.steps.sortedBy { it.order }[2].instruction)
+
+        drainAll()
+        val patch = Json.parseToJsonElement(tandoor.callsTo("PATCH", "/api/recipe/$PASTA/").single().second).jsonObject
+        val sent = patch["steps"]!!.jsonArray.map { it.jsonObject["instruction"]!!.jsonPrimitive.content }
+        assertEquals("${sauce.instruction.trim()}\n\n<!-- tandem:bygger-på=1,2 -->", sent[2])
+        assertEquals(draft.steps[0].instruction.trim(), sent[0])
+        ok(graph.recipes.refreshRecipe(PASTA))
+        val fetched = checkNotNull(graph.recipes.observeStoredRecipe(PASTA).first().recipe).steps.sortedBy { it.order }
+        assertEquals(listOf(null, emptyList(), listOf(1, 2)), fetched.map { it.buildsOn })
+        assertEquals(sauce.instruction.trim(), fetched[2].instruction)
+        assertEquals(checkNotNull(repo.observeDraft(PASTA).first()).steps.map { it.buildsOn }, fetched.map { it.buildsOn })
+    }
+
     @Test
     fun anEditOfARecipeChangedOnTheServerIsHeldBackAndKept() = forEachVersion {
         ok(graph.recipes.refreshRecipe(PASTA))

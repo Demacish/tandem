@@ -14,6 +14,7 @@ import casa.moller.tandem.core.model.recipe.Recipe
 import casa.moller.tandem.core.model.recipe.RecipeDraft
 import casa.moller.tandem.core.model.recipe.RecipeProperty
 import casa.moller.tandem.core.model.recipe.Step
+import casa.moller.tandem.core.model.recipe.StepFlow
 import casa.moller.tandem.core.model.recipe.StepFile
 import casa.moller.tandem.core.model.recipe.StepRecipeRef
 import casa.moller.tandem.core.network.json.TandoorDates
@@ -143,7 +144,8 @@ internal object RecipeEditPayloads {
     private fun encodeStep(step: DraftStep, order: Int, server: Recipe?): JsonObject = buildJsonObject {
         step.id?.let { put("id", it) }
         put("name", step.name)
-        put("instruction", step.instruction)
+        // The table's "Bygger på" goes in the text as a comment Tandoor's web does not show (StepFlow).
+        put("instruction", StepFlow.write(step.instruction, step.buildsOn))
         put("time", step.timeMinutes)
         put("order", order)
         put("show_as_header", step.showAsHeader)
@@ -248,32 +250,36 @@ internal object RecipeEditPayloads {
         file.string("name")?.let { name -> StepFile(id = file.long("id"), name = name, uri = file.string(PATH)) }
     }
 
-    private fun decodeStep(step: JsonObject, stored: Recipe?): DraftStep = DraftStep(
-        stepRecipe = if ("step_recipe" in step) {
-            decodeLink(step)
-        } else {
-            stored?.steps?.firstOrNull { it.id == step.long("id") }?.stepRecipe
-        },
-        file = if ("file" in step) decodeFile(step) else stored?.steps?.firstOrNull { it.id == step.long("id") }?.file,
-        id = step.long("id"),
-        name = step.string("name").orEmpty(),
-        instruction = step.string("instruction").orEmpty(),
-        timeMinutes = step.int("time") ?: 0,
-        showAsHeader = step.bool("show_as_header") ?: false,
-        showIngredientsTable = step.bool("show_ingredients_table") ?: true,
-        ingredients = step.array("ingredients").mapNotNull { element ->
-            val ingredient = element as? JsonObject ?: return@mapNotNull null
-            DraftIngredient(
-                id = ingredient.long("id"),
-                amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                unit = (ingredient["unit"] as? JsonObject)?.string("name"),
-                food = (ingredient["food"] as? JsonObject)?.string("name"),
-                note = ingredient.string("note").orEmpty(),
-                isHeader = ingredient.bool("is_header") ?: false,
-                noAmount = ingredient.bool("no_amount") ?: false,
-            )
-        },
-    )
+    private fun decodeStep(step: JsonObject, stored: Recipe?): DraftStep {
+        val flow = StepFlow.parse(step.string("instruction").orEmpty())
+        return DraftStep(
+            stepRecipe = if ("step_recipe" in step) {
+                decodeLink(step)
+            } else {
+                stored?.steps?.firstOrNull { it.id == step.long("id") }?.stepRecipe
+            },
+            file = if ("file" in step) decodeFile(step) else stored?.steps?.firstOrNull { it.id == step.long("id") }?.file,
+            id = step.long("id"),
+            name = step.string("name").orEmpty(),
+            instruction = flow.text,
+            buildsOn = flow.buildsOn,
+            timeMinutes = step.int("time") ?: 0,
+            showAsHeader = step.bool("show_as_header") ?: false,
+            showIngredientsTable = step.bool("show_ingredients_table") ?: true,
+            ingredients = step.array("ingredients").mapNotNull { element ->
+                val ingredient = element as? JsonObject ?: return@mapNotNull null
+                DraftIngredient(
+                    id = ingredient.long("id"),
+                    amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
+                    unit = (ingredient["unit"] as? JsonObject)?.string("name"),
+                    food = (ingredient["food"] as? JsonObject)?.string("name"),
+                    note = ingredient.string("note").orEmpty(),
+                    isHeader = ingredient.bool("is_header") ?: false,
+                    noAmount = ingredient.bool("no_amount") ?: false,
+                )
+            },
+        )
+    }
 
     /**
      * `base_snapshot` of a PATCH: the `updated_at` of the copy the edit started from (null = no
@@ -566,6 +572,7 @@ internal object RecipeEditPayloads {
                 id = step.id ?: nextId--,
                 name = step.name,
                 instruction = step.instruction,
+                buildsOn = step.buildsOn,
                 timeMinutes = step.timeMinutes,
                 order = order,
                 showAsHeader = step.showAsHeader,

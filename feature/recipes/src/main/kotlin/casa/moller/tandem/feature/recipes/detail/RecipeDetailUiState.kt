@@ -160,6 +160,7 @@ data class PanState(val original: Int, val current: Int, val unit: String, val f
  * @property hasBrokenTemplate the templates could not be parsed (Tandoor's web shows an error),
  *   so [instruction] is the text as written; the screen says that its amounts are not scaled.
  * @property ingredients the step's ingredients, scaled (shown when [showIngredients]).
+ * @property buildsOn the earlier steps ([number]s) the step builds on, for the table; null = the step before.
  * @property showIngredients show [ingredients] with the step (Tandoor `show_ingredients_table` and
  *   the user preference `show_step_ingredients`, or always when the recipe has no overview).
  */
@@ -174,6 +175,7 @@ data class StepItem(
     val showIngredients: Boolean,
     val stepRecipe: StepRecipeRef?,
     val hasBrokenTemplate: Boolean = false,
+    val buildsOn: List<Int>? = null,
 )
 
 /** What the detail screen can do. */

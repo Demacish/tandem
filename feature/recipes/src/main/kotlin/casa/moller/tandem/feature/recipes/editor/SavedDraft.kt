@@ -54,6 +54,7 @@ internal data class SavedDraft(
                 showIngredientsTable = step.showIngredientsTable,
                 stepRecipe = step.stepRecipeId?.let { StepRecipeRef(it, step.stepRecipeName) },
                 file = step.fileName?.let { StepFile(step.fileId, it, step.fileUri) },
+                buildsOn = step.buildsOn,
                 rowKey = step.rowKey,
             )
         },
@@ -93,6 +94,7 @@ internal data class SavedDraft(
                     fileId = step.file?.id,
                     fileName = step.file?.name,
                     fileUri = step.file?.uri,
+                    buildsOn = step.buildsOn,
                     rowKey = step.rowKey,
                 )
             },
@@ -129,6 +131,7 @@ internal data class SavedStep(
     val fileId: Long? = null,
     val fileName: String? = null,
     val fileUri: String? = null,
+    val buildsOn: List<Int>? = null,
 )
 
 @Serializable

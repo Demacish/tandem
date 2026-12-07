@@ -163,6 +163,28 @@ class RecipeEditorViewModelTest {
         assertEquals("the last step stays", count, effects.size)
     }
 
+    /** "Bygger på" (the recipe as a table): chosen per step, and renumbered when steps move or go. */
+    @Test
+    fun buildsOnIsChosenPerStepAndFollowsMovesAndRemovals() = runTest {
+        val viewModel = filledEditor()
+        viewModel.onAction(RecipeEditorAction.AddStep)
+        viewModel.onAction(RecipeEditorAction.SetStepInstruction(2, "Blanda"))
+        // Not chosen: the step before. A step cannot build on itself or on a later step.
+        assertEquals(listOf(null, null, null), viewModel.uiState.value.draft.steps.map { it.buildsOn })
+        viewModel.onAction(RecipeEditorAction.SetStepBuildsOn(2, listOf(3, 1, 2, 1)))
+        viewModel.onAction(RecipeEditorAction.SetStepBuildsOn(1, emptyList()))
+        assertEquals(listOf(null, emptyList(), listOf(1, 2)), viewModel.uiState.value.draft.steps.map { it.buildsOn })
+
+        viewModel.onAction(RecipeEditorAction.MoveStep(0, up = false))
+        // The old step 1 is now step 2: step 3 still builds on both, by their new numbers.
+        assertEquals(listOf(emptyList(), null, listOf(1, 2)), viewModel.uiState.value.draft.steps.map { it.buildsOn })
+
+        viewModel.onAction(RecipeEditorAction.RemoveStep(0))
+        assertEquals(listOf(null, listOf(1)), viewModel.uiState.value.draft.steps.map { it.buildsOn })
+        viewModel.onAction(RecipeEditorAction.SetStepBuildsOn(1, null))
+        assertEquals(listOf(null, null), viewModel.uiState.value.draft.steps.map { it.buildsOn })
+    }
+
     // ------------------------------------------------------------------ amounts and foods
 
     private fun stateWith(amount: Double) = RecipeEditorUiState(

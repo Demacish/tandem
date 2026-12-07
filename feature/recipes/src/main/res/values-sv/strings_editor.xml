@@ -123,6 +123,13 @@
     <string name="recipe_editor_step_show_as_header_for">Steg %1$d: visa namnet som rubrik</string>
     <string name="recipe_editor_step_show_ingredients">Visa ingredienserna i steget</string>
     <string name="recipe_editor_step_show_ingredients_for">Steg %1$d: visa ingredienserna i steget</string>
+    <string name="recipe_editor_step_builds_on">Bygger på</string>
+    <string name="recipe_editor_step_builds_on_hint">För receptet som tabell: vilka tidigare steg det här steget fortsätter med.</string>
+    <string name="recipe_editor_step_builds_on_previous">Föregående steg</string>
+    <string name="recipe_editor_step_builds_on_none">Inget tidigare steg</string>
+    <string name="recipe_editor_step_builds_on_step">Steg %1$d</string>
+    <string name="recipe_editor_step_builds_on_named">%1$d. %2$s</string>
+    <string name="recipe_editor_step_builds_on_for">Steg %1$d bygger på: %2$s</string>
     <string name="recipe_editor_step_link">Länka delrecept</string>
     <string name="recipe_editor_step_link_for">Länka ett delrecept till steg %1$d</string>
     <string name="recipe_editor_step_linked">Delrecept: %1$s</string>

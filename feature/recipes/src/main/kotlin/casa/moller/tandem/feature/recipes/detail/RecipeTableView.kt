@@ -44,8 +44,8 @@ internal const val RECIPE_TABLE_TAG = "recipe_table"
 
 /**
  * [table] as a grid (Cooking for Engineers style): the ingredients down the left, each step a cell
- * to the right that spans the ingredients it works on. An ingredient's cell reaches across to the
- * first step that uses it. Tapping an ingredient ticks it off like in the list ([struck] is shared).
+ * to the right that spans what it works on. An ingredient's cell reaches across to the step that
+ * uses it; steps made side by side share a column. Tapping an ingredient ticks it off like in the list ([struck] is shared).
  *
  * Wider than a phone as soon as a recipe has a few steps: the grid scrolls sideways, and on a
  * tablet the step columns grow to fill the pane instead.
@@ -73,7 +73,7 @@ internal fun RecipeTableView(
                 val ingredientWidth = IngredientColumnWidth * scale
                 val baseStepWidth = StepColumnWidth * scale
                 // A tablet pane fits the whole table: share the room out instead of leaving it empty.
-                val fittedStepWidth = (maxWidth - ingredientWidth) / table.steps.size
+                val fittedStepWidth = (maxWidth - ingredientWidth) / table.columnCount
                 val stepWidth = if (maxWidth == Dp.Infinity) {
                     baseStepWidth
                 } else {
@@ -130,8 +130,9 @@ private fun BeforeSteps(steps: List<StepItem>) {
 
 /**
  * The grid itself. Row heights: each row is as tall as its ingredient (at least a touch target);
- * when a step's text needs more height than the rows it spans, the step's own last row grows, so
- * the extra room sits beside the ingredients the step adds.
+ * when a step's text needs more height than the rows it spans, the last of those rows grows, so the
+ * extra room sits beside the ingredients the step adds. Steps come children first, so a step that
+ * builds on others is measured against rows that already fit them.
  */
 @Composable
 private fun TableGrid(
@@ -150,29 +151,33 @@ private fun TableGrid(
         ),
         modifier = modifier,
     ) { (ingredientCells, stepCells), _ ->
+        // The outer edge comes from the surface's border; every cell draws its right and bottom line.
         val ingredientPx = ingredientWidth.roundToPx()
         val stepPx = stepWidth.roundToPx()
-        // The outer edge comes from the surface's border; every cell draws its right and bottom line.
-        val firstStep = table.firstStepOfRow
-        val cellWidth = { row: Int -> ingredientPx + firstStep[row] * stepPx }
+        val left = { column: Int -> ingredientPx + (column - 1) * stepPx }
+        val rowWidth = { row: Int -> left(table.rowColumns[row]) }
         val heights = IntArray(table.rows.size) { row ->
-            maxOf(minRowHeight.roundToPx(), ingredientCells[row].maxIntrinsicHeight(cellWidth(row)))
+            maxOf(minRowHeight.roundToPx(), ingredientCells[row].maxIntrinsicHeight(rowWidth(row)))
         }
-        table.steps.forEachIndexed { index, tableStep ->
-            val needed = stepCells[index].maxIntrinsicHeight(stepPx)
-            val spanned = (0 until tableStep.rowCount).sumOf { heights[it] }
-            if (needed > spanned) heights[tableStep.rowCount - 1] += needed - spanned
+        table.steps.forEachIndexed { index, cell ->
+            val needed = stepCells[index].maxIntrinsicHeight((cell.columnEnd - cell.column) * stepPx)
+            val spanned = (cell.rowStart until cell.rowEnd).sumOf { heights[it] }
+            if (needed > spanned) heights[cell.rowEnd - 1] += needed - spanned
         }
         val tops = heights.runningFold(0) { top, height -> top + height }
         val ingredientPlaceables = ingredientCells.mapIndexed { row, cell ->
-            cell.measure(Constraints.fixed(cellWidth(row), heights[row]))
+            cell.measure(Constraints.fixed(rowWidth(row), heights[row]))
         }
         val stepPlaceables = stepCells.mapIndexed { index, cell ->
-            cell.measure(Constraints.fixed(stepPx, tops[table.steps[index].rowCount]))
+            val span = table.steps[index]
+            cell.measure(Constraints.fixed((span.columnEnd - span.column) * stepPx, tops[span.rowEnd] - tops[span.rowStart]))
         }
-        layout(ingredientPx + table.steps.size * stepPx, tops.last()) {
+        layout(left(table.columnCount + 1), tops.last()) {
             ingredientPlaceables.forEachIndexed { row, placeable -> placeable.place(0, tops[row]) }
-            stepPlaceables.forEachIndexed { index, placeable -> placeable.place(ingredientPx + index * stepPx, 0) }
+            stepPlaceables.forEachIndexed { index, placeable ->
+                val span = table.steps[index]
+                placeable.place(left(span.column), tops[span.rowStart])
+            }
         }
     }
 }

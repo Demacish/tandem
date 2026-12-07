@@ -26,6 +26,7 @@ import casa.moller.tandem.core.model.recipe.MeasurementUnit
 import casa.moller.tandem.core.model.recipe.Recipe
 import casa.moller.tandem.core.model.recipe.RecipeOverview
 import casa.moller.tandem.core.model.recipe.Step
+import casa.moller.tandem.core.model.recipe.StepFlow
 import casa.moller.tandem.core.model.recipe.StepRecipeRef
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -151,18 +152,23 @@ fun RecipeDetailWithSteps.toRecipe(overview: RecipeOverviewEntity?, keywords: Li
     )
 }
 
-fun StepEntity.toModel(ingredients: List<Ingredient>): Step = Step(
-    id = stepId,
-    name = name,
-    instruction = instruction,
-    timeMinutes = timeMinutes,
-    order = stepOrder,
-    ingredients = ingredients,
-    showAsHeader = showAsHeader,
-    showIngredientsTable = showIngredientsTable,
-    stepRecipe = stepRecipeId?.let { StepRecipeRef(recipeId = it, name = stepRecipeName) },
-    imageUrl = imageUrl,
-)
+/** The stored [instruction] is the server's text; the table's "Bygger på" comment comes off here ([StepFlow]). */
+fun StepEntity.toModel(ingredients: List<Ingredient>): Step {
+    val flow = StepFlow.parse(instruction)
+    return Step(
+        id = stepId,
+        name = name,
+        instruction = flow.text,
+        timeMinutes = timeMinutes,
+        order = stepOrder,
+        ingredients = ingredients,
+        showAsHeader = showAsHeader,
+        showIngredientsTable = showIngredientsTable,
+        stepRecipe = stepRecipeId?.let { StepRecipeRef(recipeId = it, name = stepRecipeName) },
+        imageUrl = imageUrl,
+        buildsOn = flow.buildsOn,
+    )
+}
 
 fun IngredientEntity.toModel(): Ingredient = Ingredient(
     id = ingredientId,
@@ -301,7 +307,8 @@ fun Recipe.toDetailWrite(accountId: String, rawJson: String, fetchedAtEpochMilli
             position = position,
             stepId = step.id,
             name = step.name,
-            instruction = step.instruction,
+            // Stored as the server has it, with the "Bygger på" comment (toModel takes it off again).
+            instruction = StepFlow.write(step.instruction, step.buildsOn),
             timeMinutes = step.timeMinutes,
             stepOrder = step.order,
             showAsHeader = step.showAsHeader,

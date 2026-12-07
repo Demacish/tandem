@@ -101,6 +101,9 @@ enum class NutritionPresence {
  *   step text (plan 6.2 "Stegbild om den finns").
  * @property file the step's file of any type (`file`), which the editor changes. [imageUrl] is its
  *   picture, when it is one.
+ * @property buildsOn the earlier steps (1-based numbers) this step builds on, for the recipe as a
+ *   table; null when not chosen (it builds on the step before). Kept in [instruction]'s text on the
+ *   server as a comment, which the data layer takes off ([StepFlow]).
  */
 data class Step(
     val id: Long,
@@ -114,6 +117,7 @@ data class Step(
     val stepRecipe: StepRecipeRef? = null,
     val imageUrl: String? = null,
     val file: StepFile? = null,
+    val buildsOn: List<Int>? = null,
 )
 
 /**

@@ -12,10 +12,17 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
   kolumn till vänster, och varje steg är en ruta till höger som sträcker sig över ingredienserna
   steget arbetar med (som på Cooking for Engineers). Läs från vänster till höger. På telefonen rullar
   tabellen i sidled, och på surfplattan breddas stegen så att tabellen fyller rutan.
-- I den här första versionen bygger varje steg vidare på steget före: rutan täcker stegets egna
-  ingredienser och allt ovanför. Steg som kommer före den första ingrediensen, till exempel att sätta
-  på ugnen, står under "Först" ovanför tabellen. Att ange exakt vilka tidigare steg ett steg bygger
-  på kommer senare.
+- **Bygger på:** i redigeraren väljer du för varje steg vilka tidigare steg det fortsätter med.
+  **Föregående steg** gäller tills du väljer något annat, och då blir tabellen en trappa där varje
+  steg täcker allt ovanför. **Inget tidigare steg** startar något nytt vid sidan av, till exempel en
+  sås. Med numrerade steg väljer du exakt vilka steg som ingår. Steg som görs parallellt hamnar i
+  samma kolumn, och steget som förenar dem täcker alla. Valen följer med när du flyttar eller tar
+  bort steg.
+- Valet sparas i Tandoor som en kommentar sist i stegets text (`<!-- tandem:bygger-på=1,2 -->`).
+  Tandoors webb visar inte kommentaren när receptet visas, men den syns i Tandoors egen redigerare.
+  Flyttar du steg på webben kan valen behöva ses över i Tandem.
+- Steg som inte har någon ingrediens, till exempel att sätta på ugnen, står under "Först" ovanför
+  tabellen.
 - Tryck på en ingrediens i tabellen för att bocka av den, precis som i listan. Valet mellan lista och
   tabell gäller receptet du har öppet.
 

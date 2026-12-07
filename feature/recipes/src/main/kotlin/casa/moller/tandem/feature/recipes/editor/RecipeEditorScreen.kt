@@ -733,6 +733,7 @@ private fun StepEditor(
                 label = stringResource(R.string.recipe_editor_step_instruction),
                 placeholder = null,
             )
+            BuildsOnChoice(index = index, steps = state.draft.steps, onAction = onAction)
             StepOptions(index = index, step = step, onAction = onAction, onPickFile = onPickFile)
         }
     }

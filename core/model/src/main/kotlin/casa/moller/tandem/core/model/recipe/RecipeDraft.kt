@@ -58,8 +58,16 @@ data class RecipeDraft(
         keywords = keywords.map { it.copy(name = it.name.trim()) }
             .filter { it.name.isNotEmpty() }
             .distinctBy { it.id ?: it.name.lowercase() },
-        steps = steps.map { step -> step.normalized() }.filterNot { it.isEmpty },
+        steps = normalizedSteps(),
     )
+
+    /** The steps without the empty ones, the other steps' [DraftStep.buildsOn] renumbered to match. */
+    private fun normalizedSteps(): List<DraftStep> {
+        val trimmed = steps.map { step -> step.normalized() }
+        val kept = trimmed.indices.filterNot { trimmed[it].isEmpty }
+        val newNumber = kept.withIndex().associate { (position, old) -> old + 1 to position + 1 }
+        return kept.map { trimmed[it] }.renumberBuildsOn { newNumber[it] }
+    }
 
     companion object {
         /** The editor's starting point for a stored recipe. */
@@ -93,6 +101,7 @@ data class RecipeDraft(
                     showIngredientsTable = step.showIngredientsTable,
                     stepRecipe = step.stepRecipe,
                     file = step.file,
+                    buildsOn = step.buildsOn,
                 )
             },
             isPrivate = recipe.isPrivate,
@@ -112,6 +121,9 @@ data class DraftKeyword(val id: Long? = null, val name: String)
  * @property stepRecipe the recipe this step uses as a sub-recipe (`step_recipe`). Never a recipe
  *   with a temporary id: the server would not know it.
  * @property file the step's file (`file`).
+ * @property buildsOn the earlier steps (1-based numbers in this list) the step builds on, for the
+ *   recipe as a table; null = the step before. Changes of the list renumber it ([withoutStep],
+ *   [withStepMoved], [RecipeDraft.normalized]); saving puts it in the instruction ([StepFlow]).
  * @property rowKey which row of the editor's form this is, also for a step without [id] (Fas 4's
  *   completeness check): the form keys its rows with it, so a row keeps its fields and TalkBack's
  *   focus when it moves. Only the editor sets it; 0 everywhere else, and never sent or stored.
@@ -126,6 +138,7 @@ data class DraftStep(
     val showIngredientsTable: Boolean = true,
     val stepRecipe: StepRecipeRef? = null,
     val file: StepFile? = null,
+    val buildsOn: List<Int>? = null,
     val rowKey: Long = 0,
 ) {
     /** Nothing written in it and nothing linked to it: dropped when saving. */

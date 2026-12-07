@@ -121,7 +121,7 @@
     </plurals>
     <string name="recipe_detail_view_list">List</string>
     <string name="recipe_detail_view_table">Table</string>
-    <string name="recipe_detail_table_hint">Read from left to right: each step works on the ingredients beside it and everything above them.</string>
+    <string name="recipe_detail_table_hint">Read from left to right: each step works on everything beside it.</string>
     <string name="recipe_detail_table_before">First</string>
     <string name="recipe_detail_table_step">Step %1$d</string>
     <string name="recipe_detail_open_step_recipe">Open the recipe</string>

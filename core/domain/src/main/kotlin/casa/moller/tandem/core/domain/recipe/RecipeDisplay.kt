@@ -44,6 +44,8 @@ data class RecipeDisplayModel(
  * @property showIngredientsTable Tandoor's `show_ingredients_table`: show [ingredients] with the step.
  * @property stepRecipe a sub-recipe used in this step, if any.
  * @property imageUrl the step's photo, if any (core:model `Step.imageUrl`).
+ * @property buildsOn the earlier steps ([number]s) this step builds on, null for the step before
+ *   (core:model `Step.buildsOn`).
  */
 data class StepDisplay(
     val id: Long,
@@ -57,6 +59,7 @@ data class StepDisplay(
     val showIngredientsTable: Boolean,
     val stepRecipe: StepRecipeRef?,
     val imageUrl: String? = null,
+    val buildsOn: List<Int>? = null,
 )
 
 /** The one call the recipe UI makes: [build]. */
@@ -95,6 +98,7 @@ object RecipeDisplay {
                 showIngredientsTable = step.showIngredientsTable,
                 stepRecipe = step.stepRecipe,
                 imageUrl = step.imageUrl,
+                buildsOn = step.buildsOn,
             )
         }
         return RecipeDisplayModel(

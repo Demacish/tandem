@@ -332,6 +332,18 @@ class RecipesTallPhoneScreenshotTest : RecipesScreenshotTest("phone_tall") {
         DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
     }
 
+    /** "Bygger på" chosen: the mushrooms and the pasta side by side in one column, the sauce joins both. */
+    @Test
+    fun detailAsTableWithBuildsOn() = capture("detail_table_builds_on_light") {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { buildsOnFakes() })
+    }
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun detailAsTableWithBuildsOnSwedishDark() = capture("detail_table_builds_on_dark_sv", darkTheme = true) {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { buildsOnFakes() })
+    }
+
     /** The table scrolled to its right end: the last step spans every ingredient. */
     @Test
     fun detailAsTableScrolledToTheEnd() {
@@ -344,6 +356,24 @@ class RecipesTallPhoneScreenshotTest : RecipesScreenshotTest("phone_tall") {
 
 /** The recipe detail with the steps shown as a table (the user's choice, kept in the saved state). */
 private fun tableFakes(): DetailFakes = DetailFakes(handle = SavedStateHandle(mapOf(RecipeDetailViewModel.KEY_TABLE to true)))
+
+/**
+ * The pasta with "Bygger på" chosen in the editor: the pasta (step 2) builds on no earlier step and
+ * the sauce (step 3) on steps 1 and 2. The table and its "Bygger på" choice stay on.
+ */
+private fun buildsOnFakes(): DetailFakes {
+    val pasta = SampleRecipes.MushroomPasta
+    val steps = pasta.steps.sortedBy { it.order }
+    val chosen = pasta.copy(steps = listOf(steps[0], steps[1].copy(buildsOn = emptyList()), steps[2].copy(buildsOn = listOf(1, 2))))
+    return DetailFakes(
+        repository = FakeRecipeRepository().apply {
+            detailOverrides.value = mapOf(
+                pasta.id to RecipeDetailState(recipeId = pasta.id, overview = SampleRecipes.overview(pasta.id), recipe = chosen),
+            )
+        },
+        handle = SavedStateHandle(mapOf(RecipeDetailViewModel.KEY_TABLE to true)),
+    )
+}
 
 /** Further than any table is wide: ScrollBy stops at the end. */
 private const val TABLE_SCROLL_TO_END = 100_000f
@@ -405,6 +435,11 @@ class RecipesTabletScreenshotTest : RecipesScreenshotTest("tablet") {
     @Test
     fun detailAsTableFullWidth() = capture("detail_table_full_width_light") {
         DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { tableFakes() })
+    }
+
+    @Test
+    fun detailAsTableWithBuildsOnFullWidth() = capture("detail_table_builds_on_full_width_light") {
+        DetailWithFakes(SampleRecipes.MushroomPasta.id, fakes = remember { buildsOnFakes() })
     }
 
     /**

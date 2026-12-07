@@ -381,6 +381,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
                     (!showIngredientOverview || (step.showIngredientsTable && preferences.showStepIngredients)),
                 stepRecipe = step.stepRecipe,
                 hasBrokenTemplate = step.hasBrokenTemplate,
+                buildsOn = step.buildsOn,
             )
         }
 
