@@ -25,6 +25,14 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
   om den redan finns i telefonen.
 - Det fungerar utan nät, i demoläget och för gäster.
 
+**Widgeten Veckans matsedel**
+
+- En ny widget på hemskärmen visar matsedeln för de kommande sju dagarna, med i dag först. Varje dag
+  har sina måltider med måltidstyp och recept (eller anteckningen om måltiden saknar recept).
+- Tryck på en måltid för att öppna receptet. Tryck på en dag för att öppna Veckan på den dagen.
+- Är widgeten liten visas i dag och i morgon, gör du den större visas hela veckan. Den fungerar utan
+  nät och uppdateras när matsedeln synkas och vid midnatt.
+
 ## [0.10.0] – 2026-12-08
 
 Receptet som tabell, stöd för Tandoor upp till 2.7.9 och en utkorg som inte fastnar på ett

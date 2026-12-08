@@ -16,13 +16,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * The "I dag" widget turns to the new day just after midnight. The widget has no period of its own
- * (`updatePeriodMillis = 0`) and a process that would notice the new day is usually gone at night.
+ * The "I dag" and "Veckans matsedel" widgets turn to the new day just after midnight. They have no
+ * period of their own (`updatePeriodMillis = 0`) and a process that would notice the new day is
+ * usually gone at night.
  *
  * An inexact, non-waking alarm (no permission needed, it fires when the phone is next awake) starts
- * [MidnightRedrawReceiver]. It exists only while a widget is placed: set when the first one is
- * placed ([TonightWidgetReceiver]) and at every process start ([WidgetUpdater]; alarms do not survive
- * a reboot, and a widget's update starts a process then).
+ * [MidnightRedrawReceiver]. It exists only while one of them is placed: set when the first one is
+ * placed ([TonightWidgetReceiver], [WeekWidgetReceiver]), cancelled when the last of both goes, and
+ * set at every process start ([WidgetUpdater]; alarms do not survive a reboot, and a widget's update
+ * starts a process then).
  */
 internal object MidnightRedraw {
     /** How far after midnight the window opens, and how long it is. */
@@ -33,12 +35,14 @@ internal object MidnightRedraw {
     fun nextAt(now: Instant, zone: ZoneId): Long = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone)
         .toInstant().toEpochMilli() + WINDOW_START.inWholeMilliseconds
 
-    /** True when an "I dag" widget is placed. */
+    /** True when an "I dag" or a "Veckans matsedel" widget is placed. */
     fun wanted(context: Context): Boolean = runCatching {
-        AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, TonightWidgetReceiver::class.java))
-            .isNotEmpty()
+        val widgets = AppWidgetManager.getInstance(context)
+        DAY_WIDGETS.any { receiver -> widgets.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty() }
     }.getOrDefault(false)
+
+    /** The widgets that show "today". */
+    private val DAY_WIDGETS = listOf(TonightWidgetReceiver::class.java, WeekWidgetReceiver::class.java)
 
     fun schedule(context: Context) {
         val at = nextAt(Instant.now(), ZoneId.systemDefault())
@@ -60,7 +64,7 @@ internal object MidnightRedraw {
     )
 }
 
-/** Redraws "I dag" for the new day and sets the next alarm. Not exported: only [MidnightRedraw]'s alarm sends it. */
+/** Redraws "I dag" and "Veckans matsedel" for the new day and sets the next alarm. Not exported: only [MidnightRedraw]'s alarm sends it. */
 class MidnightRedrawReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -68,6 +72,7 @@ class MidnightRedrawReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 runCatching { TonightWidget().updateAll(context) }
+                runCatching { WeekWidget().updateAll(context) }
             } finally {
                 pending.finish()
             }

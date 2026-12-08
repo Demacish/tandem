@@ -30,7 +30,10 @@ import kotlinx.datetime.plus
  * is reported through [observeConflicts] and waits for [resolveConflict].
  */
 interface MealPlanRepository {
-    /** The week starting [start] (a Monday, `MealPlanWeek.startOf`), 7 days, meals by meal type order. */
+    /**
+     * The 7 days starting [start], meals by meal type order. Veckan passes a Monday
+     * (`MealPlanWeek.startOf`); the widget "Veckans matsedel" passes today.
+     */
     fun observeWeek(start: LocalDate): Flow<MealPlanWeek>
 
     /** One meal (the plan-meal sheet when editing), null when it is gone. */

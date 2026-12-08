@@ -3,6 +3,7 @@ package casa.moller.tandem.feature.widgets
 import android.content.Context
 import casa.moller.tandem.core.data.di.ApplicationScope
 import casa.moller.tandem.core.data.home.HomeRepository
+import casa.moller.tandem.core.data.mealplan.MealPlanRepository
 import casa.moller.tandem.core.data.permissions.SpacePermissionsRepository
 import casa.moller.tandem.core.data.preferences.PreferencesRepository
 import casa.moller.tandem.core.data.recipe.RecipeRepository
@@ -10,6 +11,7 @@ import casa.moller.tandem.core.data.security.AppLock
 import casa.moller.tandem.core.data.session.Session
 import casa.moller.tandem.core.data.session.SessionRepository
 import casa.moller.tandem.core.data.shopping.ShoppingRepository
+import casa.moller.tandem.core.data.time.CalendarDays
 import casa.moller.tandem.core.domain.security.AppLockPolicy
 import casa.moller.tandem.core.domain.security.AppSurface
 import casa.moller.tandem.core.model.recipe.RecipeQuery
@@ -42,6 +44,11 @@ interface WidgetEntryPoint {
     fun preferences(): PreferencesRepository
 
     fun recipes(): RecipeRepository
+
+    /** "Veckans matsedel": the stored meal plan, from today ([calendarDays]). */
+    fun mealPlans(): MealPlanRepository
+
+    fun calendarDays(): CalendarDays
 
     /** Fas 5 (las lane): Mer → Lås appen (a locked placeholder while it is on). */
     fun appLock(): AppLock
@@ -91,6 +98,15 @@ internal class WidgetData(val entryPoint: WidgetEntryPoint, private val locale: 
     ) { upcoming, signedIn, locked ->
         TonightWidgetState.of(upcoming, signedIn, locked)
     }.catch { emit(TonightWidgetState()) }.distinctUntilChanged()
+
+    /** "Veckans matsedel": the 7 days from today, moving on at midnight while it is followed. */
+    val week: Flow<WeekWidgetState> = combine(
+        WeekWidgetState.weeks(entryPoint.calendarDays().observeToday(), entryPoint.mealPlans()),
+        signedIn,
+        locked,
+    ) { week, signedIn, locked ->
+        WeekWidgetState.of(week, signedIn, locked)
+    }.catch { emit(WeekWidgetState()) }.distinctUntilChanged()
 
     /** The launcher's "senast lagade" (empty signed out, so the shortcuts go with the account; empty while the lock is on). */
     val recentRecipes: Flow<List<RecentRecipe>> = combine(

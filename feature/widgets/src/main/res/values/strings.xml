@@ -16,6 +16,20 @@
     <string name="widget_tonight_description">Today\'s planned meals. Tap a meal to start cooking it.</string>
     <string name="widget_tonight_title">Today</string>
     <string name="widget_tonight_empty">Nothing planned today. Tap to plan.</string>
+    <!-- "Veckans matsedel": the next seven days of the meal plan (WeekWidget). -->
+    <string name="widget_week_label">Tandem: this week\'s meals</string>
+    <string name="widget_week_description">The meal plan for the next seven days. Tap a meal to open its recipe.</string>
+    <string name="widget_week_title">This week</string>
+    <string name="widget_week_today">Today</string>
+    <string name="widget_week_tomorrow">Tomorrow</string>
+    <string name="widget_week_nothing">Nothing planned</string>
+    <string name="widget_week_empty">Nothing planned for the next seven days. Tap to plan.</string>
+    <!-- The widget picker's preview (layout/widget_week_preview.xml): an example week. -->
+    <string name="widget_week_preview_dinner">Dinner</string>
+    <string name="widget_week_preview_lunch">Lunch</string>
+    <string name="widget_week_preview_pasta">Creamy mushroom pasta</string>
+    <string name="widget_week_preview_soup">Lentil soup</string>
+    <string name="widget_week_preview_fish">Fish gratin</string>
     <string name="widget_sign_in">Open Tandem and log in.</string>
     <!-- The launcher shortcuts (AppShortcuts). -->
     <string name="shortcut_add_item">New item</string>

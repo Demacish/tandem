@@ -209,7 +209,7 @@ jobs:
           mapping=app/build/outputs/mapping/sideloadMinified/mapping.txt
           [ -s "$mapping" ] || { echo "::error::No R8 mapping at $mapping"; exit 1; }
           failed=0
-          for name in ShoppingListWidgetReceiver TonightWidgetReceiver MidnightRedrawReceiver ShoppingTileService CheckEntryAction WidgetEntryPoint; do
+          for name in ShoppingListWidgetReceiver TonightWidgetReceiver WeekWidgetReceiver MidnightRedrawReceiver ShoppingTileService CheckEntryAction WidgetEntryPoint; do
             grep -q "^casa\.moller\.tandem\.feature\.widgets\.${name} -> " "$mapping" \
               || { echo "::error::${name} is not in the R8 mapping (removed)"; failed=1; }
           done

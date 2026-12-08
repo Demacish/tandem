@@ -73,7 +73,8 @@ class TonightWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        MidnightRedraw.cancel(context)
+        // "Veckans matsedel" may still be placed and need the alarm.
+        if (!MidnightRedraw.wanted(context)) MidnightRedraw.cancel(context)
     }
 }
 
