@@ -177,6 +177,8 @@ Inte byggt (ägarens beslut efter köksprovet):
   (forslag/veckowidget, ej släppt).
 - ✅ Väntande ändringar: utkorgen som egen sida under Mer, med status, Synka nu, Försök igen och
   Släng (forslag/vantande-andringar, ej släppt).
+- ✅ Fördela ingredienserna på stegen i receptredigeraren: varje ingrediens till första steget som
+  nämner den, med förhandsvisning och Ångra (forslag/fordela-ingredienser, ej släppt).
 
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.

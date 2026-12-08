@@ -32,6 +32,7 @@ import java.util.Locale
  * "potatis").
  */
 internal class IngredientMentions {
+    // Not thread-safe: one instance per caller (the editor keeps one, on the main thread).
     /** How surely a text word names an ingredient. */
     enum class Strength { PART, HEAD, WHOLE }
 
@@ -40,6 +41,12 @@ internal class IngredientMentions {
 
     private val lemmaCache = HashMap<String, Set<String>>()
     private val verbLemmaCache = HashMap<String, Set<String>>()
+
+    /** [wordStrength] by name and text word: the editor asks again on every keystroke. */
+    private val strengthCache = HashMap<List<String>, HashMap<String, Strength?>>()
+
+    /** [sameWord] with verbs, by "word token". */
+    private val wholeCache = HashMap<String, Boolean>()
 
     /** The names of a line to look for: [food] and [pluralName], or [note] when there is no food; null when nothing is left. */
     fun names(food: String?, pluralName: String?, note: String): Names? {
@@ -74,28 +81,36 @@ internal class IngredientMentions {
         val found = mutableListOf<Hit>()
         for (name in ingredient.names) {
             for (start in 0..tokens.size - name.size) {
-                if (name.indices.all { sameWord(name[it], tokens[start + it], verbs = true) }) {
+                if (name.indices.all { sameWhole(name[it], tokens[start + it]) }) {
                     found += Hit(start until start + name.size, Strength.WHOLE)
                 }
             }
-            val head = name.last()
-            val headAlone = name.size > 1 && head !in STOP
-            val modifier = name.first().takeIf { name.size > 1 && it.length >= MIN_PREFIX && it !in STOP }
+            val strengths = strengthCache.getOrPut(name) { HashMap() }
             tokens.forEachIndexed { position, token ->
-                val strength = when {
-                    headAlone && sameWord(head, token, verbs = true) -> Strength.HEAD
-                    isPart(head, token) || isModifier(modifier, token) -> Strength.PART
-                    else -> null
-                }
+                val strength = if (token in strengths) strengths[token] else wordStrength(name, token).also { strengths[token] = it }
                 if (strength != null) found += Hit(position..position, strength)
             }
         }
         return found
     }
 
+    private fun sameWhole(word: String, token: String): Boolean =
+        wholeCache.getOrPut("$word $token") { sameWord(word, token, verbs = true) }
+
+    /** How surely the single text word [token] names [name] (null: not at all); the whole name is [hits]' job. */
+    private fun wordStrength(name: List<String>, token: String): Strength? {
+        val head = name.last()
+        val headAlone = name.size > 1 && head !in STOP
+        val modifier = name.first().takeIf { name.size > 1 && it.length >= MIN_PREFIX && it !in STOP }
+        return when {
+            headAlone && sameWord(head, token, verbs = true) -> Strength.HEAD
+            isPart(head, token) || isModifier(modifier, token) -> Strength.PART
+            else -> null
+        }
+    }
+
     /** [token] is the first word of a longer name ("kyckling" in "kyckling filé"), never a word in [STOP]. */
-    private fun isModifier(modifier: String?, token: String): Boolean =
-        modifier != null && token !in STOP && sameWord(modifier, token)
+    private fun isModifier(modifier: String?, token: String): Boolean = modifier != null && token !in STOP && sameWord(modifier, token)
 
     /** [token] and the ingredient's last word [head] share a compound part (see the class). */
     private fun isPart(head: String, token: String): Boolean {

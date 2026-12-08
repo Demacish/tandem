@@ -162,6 +162,7 @@ internal fun RecipeEditorLayout(
     onPickStepFile: (Int) -> Unit = {},
 ) {
     state.linkPicker?.let { StepLinkSheet(it, onAction) }
+    if (state.distribution.open && !state.readOnly) DistributionSheet(state, onAction)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val saveInForm = keyboardOpen && maxHeight < COMPACT_HEIGHT
         val canSave = state.loaded && !state.saving && !state.readOnly && !state.unknownRecipe
@@ -427,6 +428,7 @@ private fun Form(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        DistributionEntry(state, onAction)
         // Keyed by the draft's own row id: a moved step keeps its fields, and with them TalkBack's focus.
         draft.steps.forEachIndexed { index, step ->
             key(step.rowKey) {

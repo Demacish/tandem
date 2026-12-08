@@ -2,6 +2,8 @@ package casa.moller.tandem.feature.recipes.editor
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import casa.moller.tandem.core.domain.recipe.IngredientDistribution
+import casa.moller.tandem.core.domain.recipe.IngredientMove
 import casa.moller.tandem.core.model.recipe.DraftIngredient
 import casa.moller.tandem.core.model.recipe.DraftKeyword
 import casa.moller.tandem.core.model.recipe.DraftStep
@@ -92,6 +94,51 @@ internal object RecipeEditorSamples {
 
     val linkPicker = StepLinkPicker(step = 1, results = SampleRecipes.overviews.take(4))
 
+    /** "Fördela ingredienserna på stegen": an import with every line in the first step, as a recipe page often has them. */
+    val crowded: RecipeDraft = RecipeDraft(
+        name = "Krämig svamppasta",
+        servings = 4,
+        steps = listOf(
+            DraftStep(
+                name = "Förbered",
+                instruction = "Skiva svampen och hacka löken fint.",
+                ingredients = listOf(
+                    DraftIngredient(amount = 250.0, unit = "g", food = "champinjoner", note = "skivade"),
+                    DraftIngredient(amount = 1.0, unit = "st", food = "gul lök"),
+                    DraftIngredient(amount = 300.0, unit = "g", food = "tagliatelle"),
+                    DraftIngredient(food = "salt", noAmount = true),
+                    DraftIngredient(amount = 2.0, unit = "dl", food = "vispgrädde"),
+                    DraftIngredient(amount = 50.0, unit = "g", food = "parmesan", note = "riven"),
+                    DraftIngredient(amount = 1.0, unit = "msk", food = "smör"),
+                ),
+            ),
+            DraftStep(name = "Koka pastan", instruction = "Koka tagliatellen al dente i rikligt saltat vatten."),
+            DraftStep(name = "Såsen", instruction = "Stek champinjonerna och löken i smöret. Häll i grädden och låt sjuda."),
+            DraftStep(instruction = "Vänd ner pastan och toppa med riven parmesan."),
+        ),
+    )
+
+    /**
+     * [crowded] in the editor with the real matcher's moves (the mushrooms, cream and butter to the
+     * sauce, the pasta to its step, the parmesan to the last): suggested above the steps, or the sheet
+     * [open] (with the butter unticked when [skipButter]); [suggested] false leaves the plain button.
+     */
+    fun distributing(open: Boolean = false, skipButter: Boolean = false, suggested: Boolean = true): RecipeEditorUiState {
+        val moves = IngredientDistribution().propose(crowded.steps)
+        return editing().copy(
+            isNew = true,
+            draft = crowded,
+            distribution = DistributionUi(
+                moves = moves,
+                suggested = suggested,
+                open = open,
+                skipped = if (skipButter) moves.filterTo(HashSet()) { it.food() == "smör" } else emptySet(),
+            ),
+        )
+    }
+
+    private fun IngredientMove.food(): String? = crowded.steps[from].ingredients[ingredient].food
+
     fun empty(nameMissing: Boolean = false) = RecipeEditorUiState(
         loaded = true,
         isNew = true,
@@ -140,7 +187,17 @@ internal enum class RecipeEditorShot(val content: @Composable () -> Unit) {
     EDITING_BUILDS_ON({ Editor(RecipeEditorSamples.editingBuildsOn()) }),
     LINK_PICKER({ Surface { StepLinkContent(RecipeEditorSamples.linkPicker, onAction = {}) } }),
     LINK_PICKER_EMPTY({ Surface { StepLinkContent(StepLinkPicker(step = 0, query = "fisk"), onAction = {}) } }),
+
+    // "Fördela ingredienserna på stegen": the suggestion above the steps, the plain button, the sheet
+    // (all ticked, one unticked).
+    DISTRIBUTION_SUGGESTED({ Editor(RecipeEditorSamples.distributing()) }),
+    DISTRIBUTION_BUTTON({ Editor(RecipeEditorSamples.distributing(suggested = false)) }),
+    DISTRIBUTION_SHEET({ DistributionSheetShot(RecipeEditorSamples.distributing(open = true)) }),
+    DISTRIBUTION_SHEET_SKIPPED({ DistributionSheetShot(RecipeEditorSamples.distributing(open = true, skipButter = true)) }),
 }
+
+@Composable
+private fun DistributionSheetShot(state: RecipeEditorUiState) = Surface { DistributionContent(state, onAction = {}) }
 
 @Composable
 private fun Editor(state: RecipeEditorUiState, keyboardOpen: Boolean = false) = RecipeEditorLayout(

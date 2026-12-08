@@ -162,6 +162,15 @@ fun RecipeEditorRoute(
                     if (result == SnackbarResult.ActionPerformed) viewModel.onAction(RecipeEditorAction.UndoRemove)
                 }
 
+                is RecipeEditorEffect.Moved -> launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = resources.getQuantityString(R.plurals.recipe_editor_distribution_moved, effect.count, effect.count),
+                        actionLabel = resources.getString(R.string.recipe_editor_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.onAction(RecipeEditorAction.UndoRemove)
+                }
+
                 is RecipeEditorEffect.Saved -> {
                     // This page closes with its snackbar host, so the confirmation is a short toast.
                     Toast.makeText(context, resources.getString(effect.text, effect.name), Toast.LENGTH_SHORT).show()

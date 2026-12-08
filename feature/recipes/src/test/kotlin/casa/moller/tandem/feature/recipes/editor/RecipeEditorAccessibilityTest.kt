@@ -79,6 +79,35 @@ class RecipeEditorAccessibilityTest {
     @Test
     fun linkPickerEmpty() = check(RecipeEditorShot.LINK_PICKER_EMPTY)
 
+    /** "Fördela ingredienserna på stegen": the suggestion and the plain button, scrolled into view, and the sheet. */
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSuggested() = check(RecipeEditorShot.DISTRIBUTION_SUGGESTED, scrollTo = EDITOR_DISTRIBUTION_SUGGESTION_TAG)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSuggestedDark() =
+        check(RecipeEditorShot.DISTRIBUTION_SUGGESTED, darkTheme = true, scrollTo = EDITOR_DISTRIBUTION_SUGGESTION_TAG)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionButton() = check(RecipeEditorShot.DISTRIBUTION_BUTTON, scrollTo = EDITOR_DISTRIBUTION_BUTTON_TAG)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSheet() = check(RecipeEditorShot.DISTRIBUTION_SHEET)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSheetDark() = check(RecipeEditorShot.DISTRIBUTION_SHEET, darkTheme = true)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSheetFontScale2() = check(RecipeEditorShot.DISTRIBUTION_SHEET, fontScale = 2f)
+
+    @Test
+    fun distributionSheetSkipped() = check(RecipeEditorShot.DISTRIBUTION_SHEET_SKIPPED)
+
     @Test
     fun newEmpty() = check(RecipeEditorShot.NEW_EMPTY)
 

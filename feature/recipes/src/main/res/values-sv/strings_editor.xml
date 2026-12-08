@@ -151,4 +151,27 @@
     <string name="recipe_editor_nutrition_add">Lägg till ett värde</string>
     <string name="recipe_editor_nutrition_label">%1$s (%2$s)</string>
     <string name="recipe_editor_nutrition_remove">Ta bort %1$s</string>
+    <string name="recipe_editor_distribution">Fördela ingredienserna på stegen</string>
+    <string name="recipe_editor_distribution_suggestion_title">Fördela ingredienserna på stegen?</string>
+    <plurals name="recipe_editor_distribution_suggestion_body">
+        <item quantity="one">%1$d ingrediens nämns i ett annat steg. Flytta den dit, så syns den där den används när du lagar maten.</item>
+        <item quantity="other">%1$d ingredienser nämns i andra steg. Flytta dem dit, så syns de där de används när du lagar maten.</item>
+    </plurals>
+    <string name="recipe_editor_distribution_show">Visa förslag</string>
+    <string name="recipe_editor_distribution_hint">Varje ingrediens flyttas till första steget som nämner den. Inget sparas förrän du sparar receptet.</string>
+    <string name="recipe_editor_distribution_to">Till steg %1$d</string>
+    <string name="recipe_editor_distribution_to_named">Till steg %1$d: %2$s</string>
+    <string name="recipe_editor_distribution_from">Från steg %1$d</string>
+    <string name="recipe_editor_distribution_line">%1$s, från steg %2$d till steg %3$d</string>
+    <string name="recipe_editor_distribution_empty">Inga ingredienser att flytta.</string>
+    <plurals name="recipe_editor_distribution_apply">
+        <item quantity="one">Flytta %1$d ingrediens</item>
+        <item quantity="other">Flytta %1$d ingredienser</item>
+    </plurals>
+    <string name="recipe_editor_distribution_apply_none">Flytta</string>
+    <string name="recipe_editor_distribution_cancel">Avbryt</string>
+    <plurals name="recipe_editor_distribution_moved">
+        <item quantity="one">%1$d ingrediens flyttad</item>
+        <item quantity="other">%1$d ingredienser flyttade</item>
+    </plurals>
 </resources>

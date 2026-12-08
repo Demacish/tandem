@@ -3,6 +3,7 @@ package casa.moller.tandem.feature.recipes.editor
 import androidx.lifecycle.SavedStateHandle
 import casa.moller.tandem.core.data.DataProblem
 import casa.moller.tandem.core.data.recipe.RecipeEditProblem
+import casa.moller.tandem.core.domain.recipe.IngredientDistribution
 import casa.moller.tandem.core.model.account.SpacePermissions
 import casa.moller.tandem.core.model.account.SpaceRole
 import casa.moller.tandem.core.model.recipe.DraftIngredient
@@ -463,5 +464,81 @@ class RecipeEditorViewModelTest {
         assertTrue(edits.created.isEmpty())
         assertEquals(R.string.recipe_editor_failed, (effects.single() as RecipeEditorEffect.Message).text)
         assertNull(RecipeEditProblem.of(DataProblem.READ_ONLY.toError()))
+    }
+
+    // ------------------------------------------------------------------ Fördela ingredienserna på stegen
+
+    private fun TestScope.crowdedEditor(handle: SavedStateHandle = SavedStateHandle()): RecipeEditorViewModel =
+        editor(null, handle, importedDraft = SavedDraft.encode(RecipeEditorSamples.crowded)).also { collect(it.uiState) }
+
+    @Test
+    fun anImportWithEveryLineInOneStepIsSuggestedItsMoves() = runTest {
+        val viewModel = crowdedEditor()
+        val expected = IngredientDistribution().propose(RecipeEditorSamples.crowded.steps)
+        val distribution = viewModel.uiState.value.distribution
+        assertTrue("the sample has lines to move", expected.isNotEmpty())
+        assertEquals(expected, distribution.moves)
+        assertTrue(distribution.suggested)
+        assertFalse(distribution.open)
+    }
+
+    @Test
+    fun onlyTheTickedLinesMoveAndUndoBringsTheFormBack() = runTest {
+        val viewModel = crowdedEditor()
+        val effects = effectsOf(viewModel.effects)
+        val before = viewModel.uiState.value.draft
+        val moves = viewModel.uiState.value.distribution.moves
+        val kept = moves.first()
+
+        viewModel.onAction(DistributionAction.Open)
+        assertTrue(viewModel.uiState.value.distribution.open)
+        viewModel.onAction(DistributionAction.Toggle(kept))
+        assertEquals(moves - kept, viewModel.uiState.value.distribution.chosen)
+        viewModel.onAction(DistributionAction.Apply)
+
+        val after = viewModel.uiState.value.draft
+        assertFalse(viewModel.uiState.value.distribution.open)
+        assertEquals(IngredientDistribution.apply(before.steps, moves - kept), after.steps)
+        assertTrue("the unticked line stays", before.steps[kept.from].ingredients[kept.ingredient] in after.steps[kept.from].ingredients)
+        assertEquals(before.steps.sumOf { it.ingredients.size }, after.steps.sumOf { it.ingredients.size })
+        assertEquals(RecipeEditorEffect.Moved(moves.size - 1), effects.last())
+        assertTrue(viewModel.uiState.value.hasChanges)
+
+        viewModel.onAction(RecipeEditorAction.UndoRemove)
+        assertEquals(before, viewModel.uiState.value.draft)
+    }
+
+    @Test
+    fun aClosedSuggestionLeavesTheButton() = runTest {
+        val viewModel = crowdedEditor()
+        viewModel.onAction(DistributionAction.Dismiss)
+        val distribution = viewModel.uiState.value.distribution
+        assertFalse(distribution.suggested)
+        assertTrue("the plain button still has moves to offer", distribution.moves.isNotEmpty())
+    }
+
+    @Test
+    fun theSheetAndItsTicksSurviveProcessDeath() = runTest {
+        val handle = SavedStateHandle()
+        val viewModel = crowdedEditor(handle)
+        val kept = viewModel.uiState.value.distribution.moves.last()
+        viewModel.onAction(DistributionAction.Open)
+        viewModel.onAction(DistributionAction.Toggle(kept))
+
+        val restored = crowdedEditor(handle).uiState.value.distribution
+        assertTrue(restored.open)
+        assertEquals(setOf(kept), restored.skipped)
+    }
+
+    @Test
+    fun aGuestIsOfferedNothing() = runTest {
+        permissions.state.value = SpacePermissions(SpaceRole.GUEST)
+        val viewModel = crowdedEditor()
+        assertEquals(DistributionUi(), viewModel.uiState.value.distribution)
+        viewModel.onAction(DistributionAction.Open)
+        viewModel.onAction(DistributionAction.Apply)
+        assertFalse(viewModel.uiState.value.distribution.open)
+        val sizes = viewModel.uiState.value.draft.steps.map { it.ingredients.size }
+        assertEquals(RecipeEditorSamples.crowded.steps.map { it.ingredients.size }, sizes)
     }
 }
