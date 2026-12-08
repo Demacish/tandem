@@ -155,7 +155,9 @@ class ShoppingViewModel @AssistedInject internal constructor(
         combine(transient, shopping.observeHistory(), viewPreferences.gridView, viewPreferences.groupBy) { state, history, grid, groupBy ->
             Local(state, history, grid, groupBy)
         },
-    ) { snapshot, list, (checkedOpen, laterOpen, addOpen), add, (local, history, grid, groupBy) ->
+    ) { snapshot, list, (checkedOpen, laterOpen, addOpen), add, view ->
+        val local = view.transient
+        val groupBy = view.groupBy
         val readOnly = snapshot.permissions.readOnly
         ShoppingUiState(
             loading = false,
@@ -178,11 +180,11 @@ class ShoppingViewModel @AssistedInject internal constructor(
             addSheetOpen = addOpen && !readOnly,
             edit = local.edit.takeUnless { readOnly },
             confirmClearChecked = local.confirmClear && !readOnly,
-            history = history,
+            history = view.history,
             // fix-ui: the progress counts what was checked today, not on earlier trips.
             progressSince = snapshot.now.toLocalDateTime(TimeZone.currentSystemDefault()).date
                 .atStartOfDayIn(TimeZone.currentSystemDefault()),
-            gridView = grid,
+            gridView = view.grid,
             groupBy = groupBy,
         ).also { latestDelayHours = snapshot.preferences.defaultDelayHours }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ShoppingUiState())

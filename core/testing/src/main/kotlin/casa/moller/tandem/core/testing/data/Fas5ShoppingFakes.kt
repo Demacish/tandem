@@ -19,10 +19,7 @@ class FakeUnitConversionRepository(initial: UnitConversions = UnitConversions.NO
 }
 
 /** [ShoppingViewPreferences] in memory (rows by aisle by default). */
-class FakeShoppingViewPreferences(
-    grid: Boolean = false,
-    groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE,
-) : ShoppingViewPreferences {
+class FakeShoppingViewPreferences(grid: Boolean = false, groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE) : ShoppingViewPreferences {
     val grid = MutableStateFlow(grid)
     val grouping = MutableStateFlow(groupBy)
 
