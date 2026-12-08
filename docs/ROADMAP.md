@@ -81,7 +81,7 @@ Levererades i **0.5.0** (2026-11-03).
   appen inte är på skärmen, och svaret finns kvar även om systemet stänger appen under tiden. Kvar:
   AI-importen och stegfördelningen är bara prövade mot en server utan leverantör.
 - ✅ Widgets (inköpslistan med avbockning, dagens måltider), snabbinställningsrutan "Handla" och
-  genvägar på appikonen (0.5.0). Efter 0.10.0: widgeten Veckans matsedel med de kommande sju dagarna.
+  genvägar på appikonen (0.5.0).
 - ✅ Dra och släpp i matsedeln (dag, och måltidstyp på surfplattan) och näringsvärden per portion i
   receptvyn (0.5.0), i kJ eller kcal som i Tandoor (0.6.0). Recept dras in från "Vill laga" och, på
   bred surfplatta, från en receptsökning bredvid veckan (0.6.0).
@@ -166,6 +166,11 @@ därmed klar, utom två recept sida vid sida i kokläget, som ägaren bestämmer
 Inte byggt (ägarens beslut efter köksprovet):
 
 - Två recept sida vid sida i kokläget på en riktigt bred skärm (Fas 5 har flikar på alla bredder).
+
+## Efter 0.10.0
+
+- ✅ Widgeten Veckans matsedel: de kommande sju dagarna på hemskärmen, i dag först
+  (forslag/veckowidget, ej släppt).
 
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.
