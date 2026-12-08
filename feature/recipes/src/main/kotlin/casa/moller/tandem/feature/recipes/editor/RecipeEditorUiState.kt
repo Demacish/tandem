@@ -2,6 +2,8 @@ package casa.moller.tandem.feature.recipes.editor
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import casa.moller.tandem.core.domain.recipe.IngredientDistribution
+import casa.moller.tandem.core.domain.recipe.IngredientMove
 import casa.moller.tandem.core.model.recipe.DraftKeyword
 import casa.moller.tandem.core.model.recipe.PropertyType
 import casa.moller.tandem.core.model.recipe.RecipeDraft
@@ -35,6 +37,8 @@ import java.math.RoundingMode
  * @property propertyTypes Fas 4 (#22): the space's property types the recipe has no value of yet.
  *   The nutrition section shows when there are any, or when the recipe has values.
  * @property linkPicker the sheet that chooses a sub-recipe for a step, null while it is closed.
+ * @property distribution "Fördela ingredienserna på stegen": the lines the steps' texts would rather
+ *   have, and the sheet that moves them.
  */
 @Immutable
 data class RecipeEditorUiState(
@@ -54,6 +58,7 @@ data class RecipeEditorUiState(
     val sourcePath: String? = null,
     val propertyTypes: List<PropertyType> = emptyList(),
     val linkPicker: StepLinkPicker? = null,
+    val distribution: DistributionUi = DistributionUi(),
 ) {
     /**
      * The text of an amount field: what was typed, else the draft's number ("" for 0) with
@@ -106,6 +111,24 @@ data class RecipeEditorUiState(
 @Immutable
 data class StepLinkPicker(val step: Int, val query: String = "", val results: List<RecipeOverview> = emptyList())
 
+/**
+ * "Fördela ingredienserna på stegen" ([IngredientDistribution]): [moves] are the ingredient lines
+ * that a later (or earlier) step's text names, never any for a guest. [suggested]: one step holds
+ * most of the lines and the suggestion above the steps was not closed. [open]: the sheet that shows
+ * the moves, each ticked unless in [skipped].
+ */
+@Immutable
+data class DistributionUi(
+    val moves: List<IngredientMove> = emptyList(),
+    val suggested: Boolean = false,
+    val open: Boolean = false,
+    val skipped: Set<IngredientMove> = emptySet(),
+) {
+    /** The moves "Flytta" does. */
+    val chosen: List<IngredientMove>
+        get() = moves.filterNot { it in skipped }
+}
+
 /** One change of the form; indices are positions in [RecipeDraft.steps] and a step's ingredients. */
 sealed interface RecipeEditorAction {
     data class SetName(val name: String) : RecipeEditorAction
@@ -134,7 +157,7 @@ sealed interface RecipeEditorAction {
 
     data class RemoveStep(val step: Int) : RecipeEditorAction
 
-    /** "Ångra" after a step or an ingredient line was removed. */
+    /** "Ångra" after a step or an ingredient line was removed, or lines were moved to their steps. */
     data object UndoRemove : RecipeEditorAction
 
     /** Moves a step one place up ([up]) or down. */
@@ -215,6 +238,23 @@ sealed interface RecipeEditorAction {
     data object Save : RecipeEditorAction
 }
 
+/** "Fördela ingredienserna på stegen" ([DistributionUi]). */
+sealed interface DistributionAction : RecipeEditorAction {
+    /** The sheet with the moves the steps' texts suggest, all ticked. */
+    data object Open : DistributionAction
+
+    /** Ticks or unticks [move] in the sheet. */
+    data class Toggle(val move: IngredientMove) : DistributionAction
+
+    data object Close : DistributionAction
+
+    /** Closes the suggestion above the steps for this form (the plain button stays). */
+    data object Dismiss : DistributionAction
+
+    /** "Flytta": the ticked moves, in the form only (saved with the recipe); "Ångra" takes them back. */
+    data object Apply : DistributionAction
+}
+
 sealed interface RecipeEditorEffect {
     /** Saved: show [text] (with the recipe's name) and close; [recipeId] is the recipe to show (temporary for a new one offline). */
     data class Saved(@StringRes val text: Int, val name: String, val recipeId: Long, val isNew: Boolean) : RecipeEditorEffect
@@ -223,6 +263,9 @@ sealed interface RecipeEditorEffect {
 
     /** Something with content was removed: [text] (with step or line numbers) in a snackbar with "Ångra". */
     data class Removed(@StringRes val text: Int, val first: Int, val second: Int = 0) : RecipeEditorEffect
+
+    /** [count] ingredient lines moved to the steps that name them: a snackbar with "Ångra". */
+    data class Moved(val count: Int) : RecipeEditorEffect
 
     /** Only TalkBack hears [text]: a move or an empty row removed, which shows on the screen by itself. */
     data class Announce(@StringRes val text: Int, val first: Int, val second: Int = 0) : RecipeEditorEffect

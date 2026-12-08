@@ -19,6 +19,9 @@ class IngredientDistributionTest {
 
     private fun heading(text: String) = DraftIngredient(isHeader = true, note = text)
 
+    private fun propose(steps: List<DraftStep>, pluralName: (String) -> String? = { null }) =
+        IngredientDistribution().propose(steps, pluralName)
+
     /** A typical import: every ingredient in the first step. */
     private val imported = listOf(
         DraftStep(
@@ -55,13 +58,13 @@ class IngredientDistributionTest {
                 IngredientMove(from = 0, ingredient = 6, to = 2),
                 IngredientMove(from = 0, ingredient = 7, to = 3),
             ),
-            IngredientDistribution.propose(imported),
+            propose(imported),
         )
     }
 
     @Test
     fun aLineItsOwnStepNamesStaysAndSoDoesOneNoStepNames() {
-        val moves = IngredientDistribution.propose(imported)
+        val moves = propose(imported)
         // The onion and the garlic are named in the first step (and later): they stay. So does the
         // salt ("saltat vatten" is no mention), the heading and the empty line.
         assertTrue(moves.none { it.ingredient in listOf(0, 1, 2, 5, 8) }, "$moves")
@@ -69,7 +72,7 @@ class IngredientDistributionTest {
             DraftStep(instruction = "Bryn smöret."),
             DraftStep(instruction = "Rör ner smöret och mjölet.", ingredients = listOf(line("smör"), line("mjöl"))),
         )
-        assertEquals(emptyList<IngredientMove>(), IngredientDistribution.propose(laterStep))
+        assertEquals(emptyList<IngredientMove>(), propose(laterStep))
     }
 
     @Test
@@ -80,13 +83,13 @@ class IngredientDistributionTest {
             DraftStep(instruction = "Strö mjölet över."),
             DraftStep(instruction = "Pensla med mjöl."),
         )
-        assertEquals(listOf(IngredientMove(from = 1, ingredient = 0, to = 2)), IngredientDistribution.propose(steps))
+        assertEquals(listOf(IngredientMove(from = 1, ingredient = 0, to = 2)), propose(steps))
         val back = listOf(
             DraftStep(instruction = "Hacka löken."),
             DraftStep(instruction = "Fräs."),
             DraftStep(instruction = "Servera.", ingredients = listOf(line("lök"))),
         )
-        assertEquals(listOf(IngredientMove(from = 2, ingredient = 0, to = 0)), IngredientDistribution.propose(back))
+        assertEquals(listOf(IngredientMove(from = 2, ingredient = 0, to = 0)), propose(back))
     }
 
     @Test
@@ -95,19 +98,19 @@ class IngredientDistributionTest {
             DraftStep(instruction = "Lägg {{ ingredients[1] }} i en skål.", ingredients = listOf(line("lök"), line("smör"))),
             DraftStep(instruction = "Fräs löken i smöret."),
         )
-        assertEquals(emptyList<IngredientMove>(), IngredientDistribution.propose(steps))
+        assertEquals(emptyList<IngredientMove>(), propose(steps))
         // Moving into such a step is fine: the new line goes last.
         val into = listOf(
             DraftStep(instruction = "Lägg allt i en skål.", ingredients = listOf(line("lök"))),
             DraftStep(instruction = "Fräs {{ ingredients[0] }} med löken.", ingredients = listOf(line("smör"))),
         )
-        assertEquals(listOf(IngredientMove(from = 0, ingredient = 0, to = 1)), IngredientDistribution.propose(into))
+        assertEquals(listOf(IngredientMove(from = 0, ingredient = 0, to = 1)), propose(into))
         // Scaled amounts are no ingredient references.
         val scaled = listOf(
             DraftStep(instruction = "Väg upp {{ scale(100) }} g.", ingredients = listOf(line("lök"))),
             DraftStep(instruction = "Fräs löken."),
         )
-        assertEquals(listOf(IngredientMove(from = 0, ingredient = 0, to = 1)), IngredientDistribution.propose(scaled))
+        assertEquals(listOf(IngredientMove(from = 0, ingredient = 0, to = 1)), propose(scaled))
     }
 
     @Test
@@ -127,9 +130,9 @@ class IngredientDistributionTest {
             IngredientMove(0, 2, 1),
             IngredientMove(0, 3, 1),
         )
-        assertEquals(withoutPlural, IngredientDistribution.propose(steps))
+        assertEquals(withoutPlural, propose(steps))
         val plurals = mapOf("bay leaf" to "bay leaves")
-        assertEquals(withoutPlural + IngredientMove(0, 4, 2), IngredientDistribution.propose(steps) { plurals[it] })
+        assertEquals(withoutPlural + IngredientMove(0, 4, 2), propose(steps) { plurals[it] })
     }
 
     @Test
@@ -138,21 +141,33 @@ class IngredientDistributionTest {
             DraftStep(instruction = "Hacka vitlöken.", ingredients = listOf(line("lök"), line("vitlök"))),
             DraftStep(instruction = "Fräs löken."),
         )
-        assertEquals(listOf(IngredientMove(0, 0, 1)), IngredientDistribution.propose(steps))
+        assertEquals(listOf(IngredientMove(0, 0, 1)), propose(steps))
     }
 
     @Test
     fun oneStepOrNoTextMovesNothing() {
-        assertEquals(emptyList<IngredientMove>(), IngredientDistribution.propose(listOf(imported.first())))
-        assertEquals(emptyList<IngredientMove>(), IngredientDistribution.propose(emptyList()))
+        assertEquals(emptyList<IngredientMove>(), propose(listOf(imported.first())))
+        assertEquals(emptyList<IngredientMove>(), propose(emptyList()))
         val blank = listOf(DraftStep(ingredients = listOf(line("lök"))), DraftStep())
-        assertEquals(emptyList<IngredientMove>(), IngredientDistribution.propose(blank))
-        assertEquals(IngredientDistribution.propose(imported), IngredientDistribution.propose(imported), "deterministic")
+        assertEquals(emptyList<IngredientMove>(), propose(blank))
+        assertEquals(propose(imported), propose(imported), "deterministic")
+    }
+
+    @Test
+    fun oneDistributionAskedAgainAfterEditsGivesWhatANewOneGives() {
+        val distribution = IngredientDistribution()
+        assertEquals(propose(imported), distribution.propose(imported))
+        val edited = imported.toMutableList()
+        edited[2] = edited[2].copy(instruction = "Koka pastan. Riv parmesanen.")
+        edited[0] = edited[0].copy(instruction = "Hacka löken.")
+        assertEquals(propose(edited), distribution.propose(edited))
+        assertTrue(IngredientMove(0, 1, 1) in distribution.propose(edited), "the garlic now goes to the sauce")
+        assertTrue(IngredientMove(0, 7, 2) in distribution.propose(edited), "the parmesan now goes with the pasta")
     }
 
     @Test
     fun applyingKeepsEveryLineOnceWithItsIdAndKey() {
-        val after = IngredientDistribution.apply(imported, IngredientDistribution.propose(imported))
+        val after = IngredientDistribution.apply(imported, propose(imported))
         assertEquals(listOf<Long?>(11, 12, 13, 14), after.map { it.id })
         assertEquals(listOf("gul lök", "vitlök", null, "salt", null), after[0].ingredients.map { it.food })
         assertEquals(listOf("krossade tomater", "vispgrädde"), after[1].ingredients.map { it.food })
@@ -184,7 +199,7 @@ class IngredientDistributionTest {
 
     @Test
     fun onlyTheChosenMovesAreDoneAndOddOnesAreLeftOut() {
-        val moves = IngredientDistribution.propose(imported)
+        val moves = propose(imported)
         val some = IngredientDistribution.apply(imported, moves.filter { it.to != 1 })
         assertEquals(7, some[0].ingredients.size)
         assertTrue(some[1].ingredients.isEmpty())
@@ -204,7 +219,7 @@ class IngredientDistributionTest {
     fun aStepThatHoldsMostLinesIsCrowded() {
         assertTrue(IngredientDistribution.isCrowded(imported))
         assertFalse(IngredientDistribution.isCrowded(listOf(imported.first())))
-        assertFalse(IngredientDistribution.isCrowded(IngredientDistribution.apply(imported, IngredientDistribution.propose(imported))))
+        assertFalse(IngredientDistribution.isCrowded(IngredientDistribution.apply(imported, propose(imported))))
         val even = listOf(
             DraftStep(ingredients = listOf(line("a"), line("b"))),
             DraftStep(ingredients = listOf(line("c"), line("d"))),

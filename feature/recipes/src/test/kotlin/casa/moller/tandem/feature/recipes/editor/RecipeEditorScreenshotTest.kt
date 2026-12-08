@@ -24,7 +24,8 @@ import org.robolectric.annotation.GraphicsMode
  * Reference images of the recipe editor (#22, plan §8.9; `src/test/screenshots/editor/`): a new
  * recipe empty and without a name, a stored recipe being edited (phone, tall phone, landscape,
  * tablet in both orientations, dark, font scale 2, Swedish and English), the kept edit after a
- * conflict, a guest, "Bygger på" on a later step, and the loading and unknown states.
+ * conflict, a guest, "Bygger på" on a later step, "Fördela ingredienserna på stegen" (the
+ * suggestion and the sheet), and the loading and unknown states.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -88,6 +89,34 @@ class RecipeEditorScreenshotTest {
     @Test
     @Config(qualifiers = "sv-$PHONE")
     fun linkPickerEmpty() = capture("phone_editor_link_picker_empty_light_sv", RecipeEditorShot.LINK_PICKER_EMPTY)
+
+    /** "Fördela ingredienserna på stegen": the suggestion above the steps of an import with every line in step 1. */
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun distributionSuggested() = capture(
+        "phone_tall_editor_distribution_suggested_light_sv",
+        RecipeEditorShot.DISTRIBUTION_SUGGESTED,
+        scrollTo = EDITOR_DISTRIBUTION_SUGGESTION_TAG,
+    )
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun distributionSheet() = capture("phone_tall_editor_distribution_sheet_light_sv", RecipeEditorShot.DISTRIBUTION_SHEET)
+
+    @Test
+    @Config(qualifiers = PHONE_TALL)
+    fun distributionSheetDark() =
+        capture("phone_tall_editor_distribution_sheet_dark", RecipeEditorShot.DISTRIBUTION_SHEET, darkTheme = true)
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun distributionSheetFontScale2() =
+        capture("phone_tall_editor_distribution_sheet_font2_light_sv", RecipeEditorShot.DISTRIBUTION_SHEET, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun distributionSheetSkipped() =
+        capture("phone_tall_editor_distribution_sheet_skipped_light_sv", RecipeEditorShot.DISTRIBUTION_SHEET_SKIPPED)
 
     @Test
     @Config(qualifiers = "sv-$PHONE")

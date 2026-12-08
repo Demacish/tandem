@@ -7,12 +7,15 @@ import casa.moller.tandem.core.data.permissions.SpacePermissionsRepository
 import casa.moller.tandem.core.data.recipe.RecipeEditProblem
 import casa.moller.tandem.core.data.recipe.RecipeEditRepository
 import casa.moller.tandem.core.data.recipe.RecipeRepository
+import casa.moller.tandem.core.domain.recipe.IngredientDistribution
+import casa.moller.tandem.core.domain.recipe.IngredientMove
 import casa.moller.tandem.core.domain.shopping.LocalIngredientParser
 import casa.moller.tandem.core.model.error.Outcome
 import casa.moller.tandem.core.model.error.map
 import casa.moller.tandem.core.model.recipe.DraftIngredient
 import casa.moller.tandem.core.model.recipe.DraftKeyword
 import casa.moller.tandem.core.model.recipe.DraftStep
+import casa.moller.tandem.core.model.recipe.Food
 import casa.moller.tandem.core.model.recipe.PropertyType
 import casa.moller.tandem.core.model.recipe.RecipeDraft
 import casa.moller.tandem.core.model.recipe.RecipeEditStatus
@@ -59,6 +62,10 @@ import kotlinx.coroutines.launch
  * Fas 4 (#22, decision B9): each step can use a sub-recipe (chosen in a sheet, searched among the
  * stored recipes) and have a file, and the recipe can have nutrition values of its own, for the
  * space's property types (read when the form opens, from the last time offline).
+ *
+ * "Fördela ingredienserna på stegen" (core:domain's [IngredientDistribution]): the lines a step's
+ * text names are offered to that step, suggested above the steps when one step holds most of them
+ * (an import), moved in the draft only ("Ångra" takes them back), and saved with the recipe.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = RecipeEditorViewModel.Factory::class)
@@ -106,7 +113,17 @@ class RecipeEditorViewModel @AssistedInject constructor(
 
     private val units: Flow<List<String>> = edits.observeUnits().map { list -> list.map { it.name } }
 
-    private val foods: Flow<List<String>> = recipes.observeFoods().map { list -> list.map { it.name }.distinct() }
+    private val foods: Flow<List<Food>> = recipes.observeFoods()
+
+    /** Remembers the words it compared, so asking again on every change stays cheap (main thread only). */
+    private val distribution = IngredientDistribution()
+
+    private val distributionChoice: Flow<DistributionChoice> = combine(
+        handle.getStateFlow(KEY_DISTRIBUTION_OPEN, false),
+        handle.getStateFlow(KEY_DISTRIBUTION_SKIPPED, arrayListOf<String>()),
+        handle.getStateFlow(KEY_DISTRIBUTION_DISMISSED, false),
+        ::DistributionChoice,
+    )
 
     private val linkStep: StateFlow<Int?> = handle.getStateFlow(KEY_LINK_STEP, null)
     private val linkQuery: StateFlow<String> = handle.getStateFlow(KEY_LINK_QUERY, "")
@@ -132,6 +149,7 @@ class RecipeEditorViewModel @AssistedInject constructor(
             progress,
             amountTexts,
             combine(foods, baseline, edits.observePropertyTypes(), linkPicker, ::FormChoices),
+            distributionChoice,
             ::EditorExtras,
         ),
     ) { draft, units, keywords, status, extras ->
@@ -150,11 +168,12 @@ class RecipeEditorViewModel @AssistedInject constructor(
             unknownRecipe = progress.unknownRecipe,
             saving = progress.saving,
             readOnly = extras.readOnly,
-            foods = extras.choices.foods,
+            foods = extras.choices.foods.map { it.name }.distinct(),
             hasChanges = draft != null && !extras.readOnly && SavedDraft.encode(current.comparable()) != extras.choices.baseline,
             sourcePath = sourcePath,
             propertyTypes = extras.choices.propertyTypes.filter { type -> current.properties.orEmpty().none { it.typeId == type.id } },
             linkPicker = extras.choices.linkPicker,
+            distribution = if (draft == null || extras.readOnly) DistributionUi() else distributionOf(current, extras),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), RecipeEditorUiState(isNew = recipeId == null))
 
@@ -174,6 +193,21 @@ class RecipeEditorViewModel @AssistedInject constructor(
                 }
             }
         }
+    }
+
+    /** What the steps' texts suggest for [draft]'s lines, with the sheet's state. */
+    private fun distributionOf(draft: RecipeDraft, extras: EditorExtras): DistributionUi {
+        val plurals = extras.choices.foods
+            .mapNotNull { food -> food.pluralName?.takeIf { it.isNotBlank() }?.let { food.name.trim().lowercase() to it } }
+            .toMap()
+        val moves = distribution.propose(draft.steps) { plurals[it.lowercase()] }
+        val choice = extras.distribution
+        return DistributionUi(
+            moves = moves,
+            suggested = moves.isNotEmpty() && !choice.dismissed && IngredientDistribution.isCrowded(draft.steps),
+            open = choice.open,
+            skipped = moves.filterTo(HashSet()) { it.key in choice.skipped },
+        )
     }
 
     override fun onCleared() {
@@ -266,6 +300,8 @@ class RecipeEditorViewModel @AssistedInject constructor(
                 step.copy(buildsOn = action.buildsOn?.filter { it in 1..action.step }?.distinct()?.sorted())
             }
 
+            is DistributionAction -> onDistribution(action)
+
             is RecipeEditorAction.AddProperty -> addProperty(action.type)
 
             is RecipeEditorAction.SetPropertyAmount -> setPropertyAmount(action.typeId, action.text)
@@ -353,6 +389,42 @@ class RecipeEditorViewModel @AssistedInject constructor(
                 RecipeEditorEffect.Removed(R.string.recipe_editor_ingredient_removed, ingredient + 1, step + 1)
             },
         )
+    }
+
+    private fun onDistribution(action: DistributionAction) {
+        when (action) {
+            DistributionAction.Open -> if (!uiState.value.readOnly) {
+                handle[KEY_DISTRIBUTION_SKIPPED] = arrayListOf<String>()
+                handle[KEY_DISTRIBUTION_OPEN] = true
+            }
+
+            is DistributionAction.Toggle -> {
+                val skipped = handle.get<ArrayList<String>>(KEY_DISTRIBUTION_SKIPPED).orEmpty()
+                val key = action.move.key
+                handle[KEY_DISTRIBUTION_SKIPPED] = ArrayList(if (key in skipped) skipped - key else skipped + key)
+            }
+
+            DistributionAction.Close -> handle[KEY_DISTRIBUTION_OPEN] = false
+
+            DistributionAction.Dismiss -> handle[KEY_DISTRIBUTION_DISMISSED] = true
+
+            DistributionAction.Apply -> applyDistribution()
+        }
+    }
+
+    /** "Flytta": the ticked lines go to the steps that name them; "Ångra" brings the form back as it was. */
+    private fun applyDistribution() {
+        handle[KEY_DISTRIBUTION_OPEN] = false
+        val state = uiState.value
+        val current = draft.value ?: return
+        if (state.readOnly) return
+        val chosen = state.distribution.chosen
+        val steps = IngredientDistribution.apply(current.steps, chosen)
+        if (steps === current.steps) return
+        removed = Removal(current, amountTexts.value)
+        store(current.copy(steps = steps))
+        forgetLineAmounts()
+        effectChannel.trySend(RecipeEditorEffect.Moved(chosen.size))
     }
 
     private fun undoRemove() {
@@ -528,14 +600,22 @@ class RecipeEditorViewModel @AssistedInject constructor(
         val progress: Progress,
         val amounts: Map<String, String>,
         val choices: FormChoices,
+        val distribution: DistributionChoice,
     )
 
     private data class FormChoices(
-        val foods: List<String>,
+        val foods: List<Food>,
         val baseline: String?,
         val propertyTypes: List<PropertyType>,
         val linkPicker: StepLinkPicker?,
     )
+
+    /** The distribution sheet's state, kept in the saved state: open, the unticked moves ([key]s), the suggestion closed. */
+    private data class DistributionChoice(val open: Boolean, val skipped: List<String>, val dismissed: Boolean)
+
+    /** A move in the saved state. */
+    private val IngredientMove.key: String
+        get() = "$from:$ingredient:$to"
 
     private data class Progress(
         val saving: Boolean = false,
@@ -549,6 +629,9 @@ class RecipeEditorViewModel @AssistedInject constructor(
         const val KEY_BASELINE = "recipe_editor_baseline"
         const val KEY_LINK_STEP = "recipe_editor_link_step"
         const val KEY_LINK_QUERY = "recipe_editor_link_query"
+        const val KEY_DISTRIBUTION_OPEN = "recipe_editor_distribution_open"
+        const val KEY_DISTRIBUTION_SKIPPED = "recipe_editor_distribution_skipped"
+        const val KEY_DISTRIBUTION_DISMISSED = "recipe_editor_distribution_dismissed"
         const val MAX_LINK_RESULTS = 30
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val MAX_SERVINGS = 999

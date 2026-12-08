@@ -25,14 +25,12 @@ data class IngredientMove(val from: Int, val ingredient: Int, val to: Int)
  * - A moved line keeps everything it had (its id, so a PATCH moves it in Tandoor, and its row key)
  *   and goes after the lines its new step already has, in the recipe's order.
  *
- * Pure: the editor shows [propose]'s moves, the user unticks what should stay, and [apply] gives the
- * new steps; nothing is saved until the recipe is.
+ * The editor shows [propose]'s moves, the user unticks what should stay, and [apply] gives the new
+ * steps; nothing is saved until the recipe is. One instance remembers the words it has compared, so
+ * the editor can ask again on every keystroke (not thread-safe: keep it on one thread).
  */
-object IngredientDistribution {
-    /** Below this many ingredient lines a recipe is never "crowded". */
-    const val MIN_CROWDED_LINES: Int = 3
-
-    private val IngredientTemplate = Regex("""\{\{[^}]*ingredients\s*\[""")
+class IngredientDistribution {
+    private val matcher = IngredientMentions()
 
     /**
      * The moves for [steps], in the recipe's order (by step, then line). [pluralName] gives the
@@ -40,9 +38,8 @@ object IngredientDistribution {
      */
     fun propose(steps: List<DraftStep>, pluralName: (String) -> String? = { null }): List<IngredientMove> {
         if (steps.size < 2) return emptyList()
-        val matcher = IngredientMentions()
         val lines = steps.flatMapIndexed { stepIndex, step ->
-            step.ingredients.mapIndexed { position, line -> Line(stepIndex, position, matcher.names(line, pluralName)) }
+            step.ingredients.mapIndexed { position, line -> Line(stepIndex, position, names(line, pluralName)) }
         }
         val names = lines.map { it.names }
         val mentionedIn = steps.map { step -> matcher.mentioned("${step.name}\n${step.instruction}", names) }
@@ -54,52 +51,59 @@ object IngredientDistribution {
         }
     }
 
-    /**
-     * [steps] with [moves] done: each moved line leaves its step and goes after the lines its new
-     * step keeps, the moved lines in the recipe's order. A move that does not fit [steps] (a step or
-     * line that is not there, a move to the same step, a second move of the same line) is left out.
-     */
-    fun apply(steps: List<DraftStep>, moves: Collection<IngredientMove>): List<DraftStep> {
-        val valid = moves
-            .filter { it.fits(steps) }
-            .distinctBy { it.from to it.ingredient }
-            .sortedWith(compareBy({ it.from }, { it.ingredient }))
-        if (valid.isEmpty()) return steps
-        val leaving = valid.groupBy({ it.from }, { it.ingredient }).mapValues { (_, positions) -> positions.toSet() }
-        val arriving = valid.groupBy({ it.to }, { steps[it.from].ingredients[it.ingredient] })
-        return steps.mapIndexed { index, step ->
-            val gone = leaving[index].orEmpty()
-            val added = arriving[index].orEmpty()
-            if (gone.isEmpty() && added.isEmpty()) {
-                step
-            } else {
-                step.copy(ingredients = step.ingredients.filterIndexed { position, _ -> position !in gone } + added)
-            }
-        }
-    }
-
-    /**
-     * One step holds more than half of the recipe's ingredient lines (at least [MIN_CROWDED_LINES]),
-     * and there are other steps: what an import that put everything in the first step looks like.
-     * The editor then suggests the distribution instead of only offering it.
-     */
-    fun isCrowded(steps: List<DraftStep>): Boolean {
-        if (steps.size < 2) return false
-        val counts = steps.map { step -> step.ingredients.count { !it.isHeader && !it.isEmpty } }
-        val total = counts.sum()
-        return total >= MIN_CROWDED_LINES && counts.max() * 2 > total
-    }
-
-    private fun IngredientMove.fits(steps: List<DraftStep>): Boolean =
-        from != to && to in steps.indices && steps.getOrNull(from)?.ingredients?.indices?.contains(ingredient) == true
-
-    private fun usesTemplates(step: DraftStep): Boolean = IngredientTemplate.containsMatchIn(step.instruction)
-
-    private fun IngredientMentions.names(line: DraftIngredient, pluralName: (String) -> String?): IngredientMentions.Names? {
+    private fun names(line: DraftIngredient, pluralName: (String) -> String?): IngredientMentions.Names? {
         if (line.isHeader || line.isEmpty) return null
         val food = line.food?.trim()?.takeIf { it.isNotEmpty() }
-        return names(food = food, pluralName = food?.let(pluralName), note = line.note)
+        return matcher.names(food = food, pluralName = food?.let(pluralName), note = line.note)
     }
 
     private class Line(val step: Int, val position: Int, val names: IngredientMentions.Names?)
+
+    companion object {
+        /** Below this many ingredient lines a recipe is never "crowded". */
+        const val MIN_CROWDED_LINES: Int = 3
+
+        private val IngredientTemplate = Regex("""\{\{[^}]*ingredients\s*\[""")
+
+        /**
+         * [steps] with [moves] done: each moved line leaves its step and goes after the lines its new
+         * step keeps, the moved lines in the recipe's order. A move that does not fit [steps] (a step or
+         * line that is not there, a move to the same step, a second move of the same line) is left out.
+         */
+        fun apply(steps: List<DraftStep>, moves: Collection<IngredientMove>): List<DraftStep> {
+            val valid = moves
+                .filter { it.fits(steps) }
+                .distinctBy { it.from to it.ingredient }
+                .sortedWith(compareBy({ it.from }, { it.ingredient }))
+            if (valid.isEmpty()) return steps
+            val leaving = valid.groupBy({ it.from }, { it.ingredient }).mapValues { (_, positions) -> positions.toSet() }
+            val arriving = valid.groupBy({ it.to }, { steps[it.from].ingredients[it.ingredient] })
+            return steps.mapIndexed { index, step ->
+                val gone = leaving[index].orEmpty()
+                val added = arriving[index].orEmpty()
+                if (gone.isEmpty() && added.isEmpty()) {
+                    step
+                } else {
+                    step.copy(ingredients = step.ingredients.filterIndexed { position, _ -> position !in gone } + added)
+                }
+            }
+        }
+
+        /**
+         * One step holds more than half of the recipe's ingredient lines (at least [MIN_CROWDED_LINES]),
+         * and there are other steps: what an import that put everything in the first step looks like.
+         * The editor then suggests the distribution instead of only offering it.
+         */
+        fun isCrowded(steps: List<DraftStep>): Boolean {
+            if (steps.size < 2) return false
+            val counts = steps.map { step -> step.ingredients.count { !it.isHeader && !it.isEmpty } }
+            val total = counts.sum()
+            return total >= MIN_CROWDED_LINES && counts.max() * 2 > total
+        }
+
+        private fun IngredientMove.fits(steps: List<DraftStep>): Boolean =
+            from != to && to in steps.indices && steps.getOrNull(from)?.ingredients?.indices?.contains(ingredient) == true
+
+        private fun usesTemplates(step: DraftStep): Boolean = IngredientTemplate.containsMatchIn(step.instruction)
+    }
 }

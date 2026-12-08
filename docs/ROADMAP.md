@@ -167,6 +167,11 @@ Inte byggt (ägarens beslut efter köksprovet):
 
 - Två recept sida vid sida i kokläget på en riktigt bred skärm (Fas 5 har flikar på alla bredder).
 
+## Efter 0.10.0
+
+- ✅ Fördela ingredienserna på stegen i receptredigeraren: varje ingrediens till första steget som
+  nämner den, med förhandsvisning och Ångra (forslag/fordela-ingredienser, ej släppt).
+
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.
 - **iOS:** Android går först. Logiken hålls i ren Kotlin så att en iOS-version

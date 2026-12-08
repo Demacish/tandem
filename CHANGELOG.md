@@ -6,6 +6,20 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+**Fördela ingredienserna på stegen**
+
+- Ett recept som har importerats med alla ingredienser i första steget visar dem alla på kokläges
+  första sida. I receptredigeraren föreslår Tandem nu att varje ingrediens flyttas till det första
+  steg vars text nämner den ("Stek champinjonerna och löken i smöret" får champinjoner och smör).
+- **Visa förslag** öppnar en lista per steg där du kan kryssa ur det som ska stå kvar, och
+  **Flytta** gör ändringen i formuläret. **Ångra** tar tillbaka den, och inget sparas förrän du
+  sparar receptet. Knappen **Fördela ingredienserna på stegen** finns ovanför stegen när det finns
+  något att flytta.
+- Matchningen sker i telefonen, utan nät och utan AI. Den känner igen böjda former ("löken",
+  "morötterna", "smöret", "grädden") och sammansättningar ("rödlöken", "vispgrädde"), men inte
+  ord som bara liknar ("saltad" för salt, "grädda" för grädde). Rubriker och steg som använder
+  Tandoors mallar för ingredienser flyttas inte. Gäster ser inget förslag.
+
 ## [0.10.0] – 2026-12-08
 
 Receptet som tabell, stöd för Tandoor upp till 2.7.9 och en utkorg som inte fastnar på ett

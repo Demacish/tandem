@@ -151,4 +151,27 @@
     <string name="recipe_editor_nutrition_add">Add a value</string>
     <string name="recipe_editor_nutrition_label">%1$s (%2$s)</string>
     <string name="recipe_editor_nutrition_remove">Remove %1$s</string>
+    <string name="recipe_editor_distribution">Move ingredients to their steps</string>
+    <string name="recipe_editor_distribution_suggestion_title">Move ingredients to their steps?</string>
+    <plurals name="recipe_editor_distribution_suggestion_body">
+        <item quantity="one">%1$d ingredient is mentioned in another step. Move it there so it shows where it is used when you cook.</item>
+        <item quantity="other">%1$d ingredients are mentioned in other steps. Move them there so they show where they are used when you cook.</item>
+    </plurals>
+    <string name="recipe_editor_distribution_show">Show suggestions</string>
+    <string name="recipe_editor_distribution_hint">Each ingredient moves to the first step that mentions it. Nothing is saved until you save the recipe.</string>
+    <string name="recipe_editor_distribution_to">To step %1$d</string>
+    <string name="recipe_editor_distribution_to_named">To step %1$d: %2$s</string>
+    <string name="recipe_editor_distribution_from">From step %1$d</string>
+    <string name="recipe_editor_distribution_line">%1$s, from step %2$d to step %3$d</string>
+    <string name="recipe_editor_distribution_empty">No ingredients to move.</string>
+    <plurals name="recipe_editor_distribution_apply">
+        <item quantity="one">Move %1$d ingredient</item>
+        <item quantity="other">Move %1$d ingredients</item>
+    </plurals>
+    <string name="recipe_editor_distribution_apply_none">Move</string>
+    <string name="recipe_editor_distribution_cancel">Cancel</string>
+    <plurals name="recipe_editor_distribution_moved">
+        <item quantity="one">%1$d ingredient moved</item>
+        <item quantity="other">%1$d ingredients moved</item>
+    </plurals>
 </resources>
