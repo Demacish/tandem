@@ -128,33 +128,32 @@ internal fun ShoppingEntryEntity.toModel(
     pending: Boolean,
     listRecipe: ShoppingListRecipeEntity?,
     mealDates: Map<Long, LocalDate> = emptyMap(),
-): ShoppingEntry =
-    ShoppingEntry(
-        id = localId,
-        food = ShoppingFood(id = foodId, name = foodName, pluralName = foodPluralName, categoryId = categoryId, onHand = onHand),
-        unit = unitName?.let { ShoppingUnit(id = unitId, name = it, pluralName = unitPluralName) },
-        amount = amount,
-        order = entryOrder,
-        checked = checked,
-        completedAt = completedAt?.let { Instant.fromEpochMilliseconds(it) },
-        delayUntil = delayUntil?.let { Instant.fromEpochMilliseconds(it) },
-        addedBy = createdByName,
-        addedById = createdBy,
-        recipe = listRecipeId?.let { id ->
-            val meal = mealPlanId ?: listRecipe?.mealPlanId
-            ShoppingRecipeLabel(
-                listRecipeId = id,
-                recipeId = recipeId ?: listRecipe?.recipeId,
-                recipeName = recipeName ?: listRecipe?.recipeName,
-                mealPlanId = meal,
-                servings = listRecipe?.servings ?: 1.0,
-                mealDate = meal?.let(mealDates::get),
-            )
-        },
-        ingredientId = ingredientId,
-        listIds = ShoppingIds.decode(shoppingListIds).toSet(),
-        pending = pending,
-    )
+): ShoppingEntry = ShoppingEntry(
+    id = localId,
+    food = ShoppingFood(id = foodId, name = foodName, pluralName = foodPluralName, categoryId = categoryId, onHand = onHand),
+    unit = unitName?.let { ShoppingUnit(id = unitId, name = it, pluralName = unitPluralName) },
+    amount = amount,
+    order = entryOrder,
+    checked = checked,
+    completedAt = completedAt?.let { Instant.fromEpochMilliseconds(it) },
+    delayUntil = delayUntil?.let { Instant.fromEpochMilliseconds(it) },
+    addedBy = createdByName,
+    addedById = createdBy,
+    recipe = listRecipeId?.let { id ->
+        val meal = mealPlanId ?: listRecipe?.mealPlanId
+        ShoppingRecipeLabel(
+            listRecipeId = id,
+            recipeId = recipeId ?: listRecipe?.recipeId,
+            recipeName = recipeName ?: listRecipe?.recipeName,
+            mealPlanId = meal,
+            servings = listRecipe?.servings ?: 1.0,
+            mealDate = meal?.let(mealDates::get),
+        )
+    },
+    ingredientId = ingredientId,
+    listIds = ShoppingIds.decode(shoppingListIds).toSet(),
+    pending = pending,
+)
 
 /** An aged-out entry for `shopping_history` (plan 3.5 window rule, 8.2). */
 internal fun ShoppingEntryEntity.toHistory(archivedAt: Long): ShoppingHistoryEntity = ShoppingHistoryEntity(
