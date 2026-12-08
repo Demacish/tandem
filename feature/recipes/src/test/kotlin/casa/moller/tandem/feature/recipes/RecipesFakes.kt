@@ -43,6 +43,8 @@ internal class FakeSessionRepository(initial: Session = LoggedIn) : SessionRepos
     override fun acknowledgeRecovery() = Unit
 
     override suspend fun clearAppData(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> = Outcome.Success(Unit)
 }
 
 /** In-memory [RecipeListPreferences]. */

@@ -49,6 +49,8 @@ internal class FakeSessions(initial: Session) : SessionRepository {
 
     override suspend fun clearAppData(): Outcome<Unit> = Outcome.Success(Unit)
 
+    override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> = Outcome.Success(Unit)
+
     companion object {
         fun loggedIn(account: ServerAccount) = Session.LoggedIn(account, "2.6.13", ServerCompatibility.SUPPORTED)
     }

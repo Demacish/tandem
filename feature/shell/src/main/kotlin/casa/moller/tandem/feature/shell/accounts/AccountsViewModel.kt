@@ -62,13 +62,15 @@ class AccountsViewModel @Inject constructor(
     ) { stored, session, status, ops ->
         val items = stored.map { it.toItem() }
         val active = items.firstOrNull { it.isActive }
+        // Utkorg (underhåll 2026-12): "Send anyway" lifts safe mode's hold on the queue.
+        val sendsAnyway = (session as? Session.LoggedIn)?.sendsAnyway == true
         AccountsUiState(
             loading = false,
             isDemo = session == Session.Demo,
             active = active,
             others = items.filterNot { it.isActive },
             busy = ops.busy,
-            canSendNow = active != null && !active.compatibility.isSafeMode && status.pause !in BLOCKING_PAUSES,
+            canSendNow = active != null && (!active.compatibility.isSafeMode || sendsAnyway) && status.pause !in BLOCKING_PAUSES,
             // The dialog follows the account: a new unsent change shows up in it at once.
             removal = ops.removalId?.let { id ->
                 items.firstOrNull { it.id == id }?.let { RemovalPrompt(it, warnedPending = ops.warnedPending) }

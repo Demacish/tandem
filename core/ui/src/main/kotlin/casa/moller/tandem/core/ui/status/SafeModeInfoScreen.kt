@@ -3,19 +3,27 @@ package casa.moller.tandem.core.ui.status
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,11 +44,30 @@ import casa.moller.tandem.core.ui.R
 const val TANDEM_RELEASES_URL: String = "https://github.com/Demacish/tandem/releases"
 
 /**
+ * Utkorg (underhåll 2026-12): what [SafeModeInfoScreen] offers for "Send anyway" in safe mode.
+ */
+enum class SendAnywayState {
+    /** Not for this version (older than the supported range, beyond it, or unknown): changes wait. */
+    UNAVAILABLE,
+
+    /** Untested but inside the supported range: changes wait, and the user may send them anyway. */
+    OFF,
+
+    /** The user chose "Send anyway" for this account and version: changes are sent. */
+    ON,
+}
+
+/**
  * What safe mode means (feature #2, plan 3.6 point 4), opened from [SafeModeBanner]: the server's
- * version, that reading works as usual, that changes are kept and queued instead of sent, that
- * "Send anyway" comes in a later version, and where newer app versions are published.
+ * version, that reading works as usual, that changes are kept and queued instead of sent, and where
+ * newer app versions are published. Utkorg (underhåll 2026-12): for an untested version inside the
+ * supported range the user may send the queue anyway ([SendAnywayState.OFF]): a card with the risk
+ * and a "Send anyway…" button that asks for a confirmation first. Once chosen
+ * ([SendAnywayState.ON]) the screen says that changes are sent and offers "Back to safe mode".
  *
  * @param onOpenReleases opens [TANDEM_RELEASES_URL] in the browser (the caller owns the intent).
+ * @param sendAnyway what the screen offers for "Send anyway".
+ * @param onSendAnywayChange true after the confirmation, false for "Back to safe mode".
  */
 @Composable
 fun SafeModeInfoScreen(
@@ -49,8 +76,11 @@ fun SafeModeInfoScreen(
     onBack: () -> Unit,
     onOpenReleases: () -> Unit,
     modifier: Modifier = Modifier,
+    sendAnyway: SendAnywayState = SendAnywayState.UNAVAILABLE,
+    onSendAnywayChange: (Boolean) -> Unit = {},
 ) {
     val spacing = TandemTheme.spacing
+    var confirming by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = { TandemTopAppBar(title = stringResource(R.string.ui_safe_mode_title), onNavigateBack = onBack) },
@@ -87,17 +117,10 @@ fun SafeModeInfoScreen(
                     title = stringResource(R.string.ui_safe_mode_reading_title),
                     body = stringResource(R.string.ui_safe_mode_reading_body),
                 )
-                SafeModeFact(
-                    icon = TandemIcons.Schedule,
-                    tone = TandemTone.Warning,
-                    title = stringResource(R.string.ui_safe_mode_queued_title),
-                    body = stringResource(R.string.ui_safe_mode_queued_body),
-                )
-                SafeModeFact(
-                    icon = TandemIcons.Info,
-                    tone = TandemTone.Neutral,
-                    title = stringResource(R.string.ui_safe_mode_send_anyway_title),
-                    body = stringResource(R.string.ui_safe_mode_send_anyway_body),
+                SendAnywayFacts(
+                    sendAnyway = sendAnyway,
+                    onSendAnyway = { confirming = true },
+                    onBackToSafeMode = { onSendAnywayChange(false) },
                 )
                 Text(
                     text = stringResource(R.string.ui_safe_mode_update_heading),
@@ -118,10 +141,90 @@ fun SafeModeInfoScreen(
             }
         }
     }
+    if (confirming && sendAnyway == SendAnywayState.OFF) {
+        SendAnywayDialog(
+            onConfirm = {
+                confirming = false
+                onSendAnywayChange(true)
+            },
+            onDismiss = { confirming = false },
+        )
+    }
+}
+
+/** Utkorg: whether changes wait or are sent, and what the user can do about it. */
+@Composable
+private fun SendAnywayFacts(sendAnyway: SendAnywayState, onSendAnyway: () -> Unit, onBackToSafeMode: () -> Unit) {
+    when (sendAnyway) {
+        SendAnywayState.ON -> SafeModeFact(
+            icon = TandemIcons.Warning,
+            tone = TandemTone.Warning,
+            title = stringResource(R.string.ui_safe_mode_sending_title),
+            body = stringResource(R.string.ui_safe_mode_sending_body),
+        ) {
+            TandemSecondaryButton(text = stringResource(R.string.ui_safe_mode_sending_stop), onClick = onBackToSafeMode)
+        }
+
+        SendAnywayState.OFF -> {
+            QueuedFact()
+            SafeModeFact(
+                icon = TandemIcons.Warning,
+                tone = TandemTone.Warning,
+                title = stringResource(R.string.ui_safe_mode_send_anyway_title),
+                body = stringResource(R.string.ui_safe_mode_send_anyway_body),
+            ) {
+                TandemSecondaryButton(text = stringResource(R.string.ui_safe_mode_send_anyway_button), onClick = onSendAnyway)
+            }
+        }
+
+        SendAnywayState.UNAVAILABLE -> {
+            QueuedFact()
+            SafeModeFact(
+                icon = TandemIcons.Info,
+                tone = TandemTone.Neutral,
+                title = stringResource(R.string.ui_safe_mode_send_anyway_unavailable_title),
+                body = stringResource(R.string.ui_safe_mode_send_anyway_unavailable_body),
+            )
+        }
+    }
 }
 
 @Composable
-private fun SafeModeFact(icon: ImageVector, tone: TandemTone, title: String, body: String, modifier: Modifier = Modifier) {
+private fun QueuedFact() {
+    SafeModeFact(
+        icon = TandemIcons.Schedule,
+        tone = TandemTone.Warning,
+        title = stringResource(R.string.ui_safe_mode_queued_title),
+        body = stringResource(R.string.ui_safe_mode_queued_body),
+    )
+}
+
+/** Utkorg: the confirmation before "Send anyway", with the risk once more. */
+@Composable
+private fun SendAnywayDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(imageVector = TandemIcons.Warning, contentDescription = null) },
+        title = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_title)) },
+        text = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_safe_mode_send_anyway_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun SafeModeFact(
+    icon: ImageVector,
+    tone: TandemTone,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     val spacing = TandemTheme.spacing
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -136,6 +239,10 @@ private fun SafeModeFact(icon: ImageVector, tone: TandemTone, title: String, bod
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Text(text = body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (action != null) {
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    action()
+                }
             }
         }
     }

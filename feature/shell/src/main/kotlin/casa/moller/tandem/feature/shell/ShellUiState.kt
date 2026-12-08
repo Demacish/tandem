@@ -83,6 +83,10 @@ data class ShellUiState(
 
     val isSafeMode: Boolean
         get() = (mode as? ShellMode.Connected)?.account?.compatibility?.isSafeMode == true
+
+    /** Utkorg (underhåll 2026-12): safe mode, but the user chose "Send anyway": changes are sent. */
+    val sendsAnyway: Boolean
+        get() = (mode as? ShellMode.Connected)?.account?.sendsAnyway == true
 }
 
 /**
@@ -129,6 +133,10 @@ data class AccountSummary(
      * pasted one belongs to the user (plan 4.2 step 4), so the logout dialog offers no revoke.
      */
     val tokenOrigin: TokenOrigin = TokenOrigin.CREATED,
+    /** Utkorg (underhåll 2026-12): "Send anyway" may be chosen (`Session.LoggedIn.canSendAnyway`). */
+    val canSendAnyway: Boolean = false,
+    /** Utkorg: "Send anyway" is chosen for this version (`Session.LoggedIn.sendsAnyway`). */
+    val sendsAnyway: Boolean = false,
 )
 
 /** Version of this build, for "Om Tandem". */
@@ -145,6 +153,8 @@ internal fun Session?.toShellMode(): ShellMode = when (this) {
             compatibility = compatibility,
             spaceName = account.spaceName,
             tokenOrigin = account.tokenOrigin,
+            canSendAnyway = canSendAnyway,
+            sendsAnyway = sendsAnyway,
         ),
     )
 

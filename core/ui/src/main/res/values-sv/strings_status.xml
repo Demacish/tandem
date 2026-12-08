@@ -5,6 +5,7 @@
     <string name="ui_safe_mode_headline_unrecognized">Tandoor-versionen %1$s känns inte igen</string>
     <string name="ui_safe_mode_headline_unknown">Den här Tandoor-versionen är inte testad ännu</string>
     <string name="ui_safe_mode_banner_body">Tandem kör i säkert läge: läsning fungerar, ändringar väntar.</string>
+    <string name="ui_safe_mode_banner_body_sending">Otestad version: du har valt att skicka ändringar ändå.</string>
     <string name="ui_safe_mode_banner_open">läsa om säkert läge</string>
 
     <string name="ui_safe_mode_title">Säkert läge</string>
@@ -14,8 +15,18 @@
     <string name="ui_safe_mode_reading_body">Recept, matsedeln och allt som sparats för offline fungerar som vanligt.</string>
     <string name="ui_safe_mode_queued_title">Ändringar väntar i enheten</string>
     <string name="ui_safe_mode_queued_body">Ändringar du gör i Tandem sparas i enheten och skickas inte till servern än.</string>
-    <string name="ui_safe_mode_send_anyway_title">”Skicka ändå” kommer senare</string>
-    <string name="ui_safe_mode_send_anyway_body">En senare version av Tandem låter dig skicka väntande ändringar ändå. Inget du sparat kastas bort.</string>
+    <string name="ui_safe_mode_send_anyway_title">Skicka ändå</string>
+    <string name="ui_safe_mode_send_anyway_body">Behöver du ändringarna i Tandoor nu kan du skicka dem ändå. Tandem har inte testats med den här versionen, så en ändring kan sparas fel eller nekas. Valet gäller bara det här kontot och den här Tandoor-versionen och upphör när servern visar en annan version.</string>
+    <string name="ui_safe_mode_send_anyway_button">Skicka ändå…</string>
+    <string name="ui_safe_mode_send_anyway_confirm_title">Skicka ändringar ändå?</string>
+    <string name="ui_safe_mode_send_anyway_confirm_body">Väntande och nya ändringar skickas till den här Tandoor-versionen, som Tandem inte har testats med. Sparas något fel kan du behöva rätta det i Tandoors webbgränssnitt.</string>
+    <string name="ui_safe_mode_send_anyway_confirm">Skicka ändå</string>
+    <string name="ui_safe_mode_send_anyway_cancel">Avbryt</string>
+    <string name="ui_safe_mode_sending_title">Ändringar skickas ändå</string>
+    <string name="ui_safe_mode_sending_body">Du har valt att skicka ändringar till den här otestade Tandoor-versionen. Valet upphör av sig självt när servern visar en annan version.</string>
+    <string name="ui_safe_mode_sending_stop">Tillbaka till säkert läge</string>
+    <string name="ui_safe_mode_send_anyway_unavailable_title">”Skicka ändå” finns inte här</string>
+    <string name="ui_safe_mode_send_anyway_unavailable_body">Tandem skickar bara ändå till otestade versioner inom det intervall appen stöder. Ändringarna väntar i enheten tills en Tandem-version för den här servern finns. Inget du sparat kastas bort.</string>
     <string name="ui_safe_mode_update_heading">Det här kan du göra</string>
     <string name="ui_safe_mode_update_body">Uppdatera Tandem när en ny version finns. Versionsanteckningarna visar vilka Tandoor-versioner varje version har testats med.</string>
     <string name="ui_safe_mode_releases">Tandems versioner på GitHub</string>

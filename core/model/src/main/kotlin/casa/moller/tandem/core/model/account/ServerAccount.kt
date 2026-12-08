@@ -26,6 +26,9 @@ import kotlin.time.Instant
  * @property tokenOrigin how the token was obtained. Only a token Tandem created itself
  *   ([TokenOrigin.CREATED]) is ever deleted on the server by the app; a pasted token belongs to
  *   the user and may be in use elsewhere. Defaults to [TokenOrigin.PASTED], the safe value.
+ * @property sendAnywayVersion (utkorg, underhåll 2026-12) the server version for which the user
+ *   chose "Send anyway" in safe mode, null when not chosen. It counts only while it equals
+ *   [serverVersion] (`WritePolicy.withSendAnyway`) and is cleared when the version changes.
  */
 data class ServerAccount(
     val id: String,
@@ -40,6 +43,7 @@ data class ServerAccount(
     val serverVersion: String? = null,
     val addedAt: Instant,
     val tokenOrigin: TokenOrigin = TokenOrigin.PASTED,
+    val sendAnywayVersion: String? = null,
 ) {
     /** Name to show for the account: the display name if set, otherwise the username. */
     val label: String

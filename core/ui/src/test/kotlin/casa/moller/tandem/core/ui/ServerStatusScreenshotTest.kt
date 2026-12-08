@@ -2,10 +2,14 @@ package casa.moller.tandem.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.model.server.ServerCompatibility
 import casa.moller.tandem.core.ui.sample.SafeModeInfoSample
@@ -14,8 +18,11 @@ import casa.moller.tandem.core.ui.sample.StatusBannersSample
 import casa.moller.tandem.core.ui.sample.UI_SAMPLE_ROOT_TAG
 import casa.moller.tandem.core.ui.sample.UiSampleSurface
 import casa.moller.tandem.core.ui.status.SafeModeBanner
+import casa.moller.tandem.core.ui.status.SendAnywayState
 import com.github.takahirom.roborazzi.DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +72,67 @@ class ServerStatusScreenshotTest {
     @Config(qualifiers = "sv-w412dp-h915dp-port-xhdpi")
     fun safeModeInfoSwedish() = capture("safe_mode_info_light_sv", fillScreen = true) { SafeModeInfoSample() }
 
+    // --- Utkorg (underhåll 2026-12): "Send anyway" ---
+
+    @Test
+    fun safeModeInfoSending() = capture("safe_mode_info_sending_light", fillScreen = true) { SafeModeInfoSample(SendAnywayState.ON) }
+
+    @Test
+    @Config(qualifiers = "sv-w412dp-h915dp-port-xhdpi")
+    fun safeModeInfoSendingSwedish() =
+        capture("safe_mode_info_sending_light_sv", fillScreen = true) { SafeModeInfoSample(SendAnywayState.ON) }
+
+    @Test
+    fun safeModeInfoUnavailable() =
+        capture("safe_mode_info_unavailable_light", fillScreen = true) { SafeModeInfoSample(SendAnywayState.UNAVAILABLE) }
+
+    @Test
+    fun sendAnywayDialog() = captureSendAnywayDialog("safe_mode_send_anyway_dialog_light", "Send anyway…")
+
+    @Test
+    @Config(qualifiers = "sv-w412dp-h915dp-port-xhdpi")
+    fun sendAnywayDialogSwedish() = captureSendAnywayDialog("safe_mode_send_anyway_dialog_light_sv", "Skicka ändå…")
+
+    @Test
+    fun sendAnywayAsksFirstAndCanBeUndone() {
+        val choices = mutableListOf<Boolean>()
+        composeRule.setContent {
+            UiSampleSurface(darkTheme = false, fillScreen = true) { SafeModeInfoSample(onSendAnywayChange = { choices += it }) }
+        }
+        composeRule.onNodeWithText("Send anyway…").performScrollTo().performClick()
+        composeRule.onNode(isDialog()).assertExists()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        assertEquals("cancelled: nothing chosen", emptyList<Boolean>(), choices)
+
+        composeRule.onNodeWithText("Send anyway…").performScrollTo().performClick()
+        composeRule.onNode(hasText("Send anyway") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf(true), choices)
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun backToSafeModeNeedsNoConfirmation() {
+        val choices = mutableListOf<Boolean>()
+        composeRule.setContent {
+            UiSampleSurface(darkTheme = false, fillScreen = true) {
+                SafeModeInfoSample(sendAnyway = SendAnywayState.ON, onSendAnywayChange = { choices += it })
+            }
+        }
+        composeRule.onNodeWithText("Changes are sent anyway").assertIsDisplayed()
+        composeRule.onNodeWithText("Back to safe mode").performScrollTo().performClick()
+        assertEquals(listOf(false), choices)
+    }
+
+    @Test
+    fun noSendAnywayBeyondTheSupportedRange() {
+        composeRule.setContent {
+            UiSampleSurface(darkTheme = false, fillScreen = true) { SafeModeInfoSample(SendAnywayState.UNAVAILABLE) }
+        }
+        composeRule.onNodeWithText("“Send anyway” is not available here").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Send anyway…").assertDoesNotExist()
+    }
+
     @Test
     fun bannerIsOneButton() {
         var clicks = 0
@@ -75,6 +143,15 @@ class ServerStatusScreenshotTest {
         }
         composeRule.onNodeWithText("Tandoor 2.7.3 is not tested yet").performClick()
         assertEquals(1, clicks)
+    }
+
+    /** The confirmation is a dialog window of its own: the whole screen is captured. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun captureSendAnywayDialog(name: String, button: String) {
+        composeRule.setContent { UiSampleSurface(darkTheme = false, fillScreen = true) { SafeModeInfoSample() } }
+        composeRule.onNodeWithText(button).performScrollTo().performClick()
+        composeRule.onNode(isDialog()).assertExists()
+        captureScreenRoboImage("$DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH/ui/$name.png")
     }
 
     private fun capture(name: String, darkTheme: Boolean = false, fillScreen: Boolean = false, sample: @Composable () -> Unit) {

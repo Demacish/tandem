@@ -313,6 +313,20 @@ class EncryptedAccountStoreTest {
         )
     }
 
+    /** Utkorg (underhåll 2026-12): "Send anyway" is kept with the account; old documents have none. */
+    @Test
+    fun sendAnywayIsStoredAndOldDocumentsHaveNone() = runTest {
+        val store = open(TestAeadProvider())
+        store.upsert(FIRST.copy(serverVersion = "2.7.10", sendAnywayVersion = "2.7.10"), TOKEN_1)
+        assertEquals("2.7.10", store.accounts.first().single().sendAnywayVersion)
+        store.update(store.accounts.first().single().copy(sendAnywayVersion = null))
+        assertNull(store.accounts.first().single().sendAnywayVersion)
+
+        val legacy = """{"id":"a","baseUrl":"https://x","username":"u","userId":1,"spaceId":1,""" +
+            """"addedAt":"2026-10-09T06:00:00Z","token":"$TOKEN_3"}"""
+        assertNull(SecureDocumentJson.decodeFromString(StoredAccount.serializer(), legacy).toModel().sendAnywayVersion)
+    }
+
     @Test
     fun unavailableKeystoreWithExistingFileNeverThrows() = runTest {
         open(TestAeadProvider()).upsert(FIRST, TOKEN_1)

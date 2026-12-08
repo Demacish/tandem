@@ -2,6 +2,7 @@ package casa.moller.tandem.core.data.session
 
 import casa.moller.tandem.core.model.account.ServerAccount
 import casa.moller.tandem.core.model.server.ServerCompatibility
+import casa.moller.tandem.core.model.server.WritePolicy
 import casa.moller.tandem.core.model.settings.RecoveryReason
 
 /** What the app should show at the top level (start destination, plan 4.2 / 6.2). */
@@ -19,8 +20,24 @@ sealed interface Session {
      * @property serverVersion Tandoor version seen at login or at the last
      *   [SessionRepository.refreshServerInfo], e.g. `2.6.13`.
      * @property compatibility how the app treats [serverVersion] (safe mode for untested ones).
+     * @property writePolicy (utkorg, underhåll 2026-12) what happens to changes for [serverVersion]
+     *   BEFORE the user's "Send anyway" (`TandoorVersionTable`: stricter than
+     *   `ServerCompatibility.writePolicy`, which cannot tell a 2.7 from a 2.8 server).
+     * @property canSendAnyway (utkorg) "Send anyway" may be chosen for [serverVersion]: it is untested
+     *   but inside the supported range (`VersionAssessment.allowsSendAnyway`). False for tested
+     *   versions, versions older than the range or beyond it, and without a version.
      */
-    data class LoggedIn(val account: ServerAccount, val serverVersion: String?, val compatibility: ServerCompatibility) : Session
+    data class LoggedIn(
+        val account: ServerAccount,
+        val serverVersion: String?,
+        val compatibility: ServerCompatibility,
+        val writePolicy: WritePolicy = compatibility.writePolicy,
+        val canSendAnyway: Boolean = false,
+    ) : Session {
+        /** The user chose "Send anyway" for exactly this server version: changes are sent. */
+        val sendsAnyway: Boolean
+            get() = canSendAnyway && serverVersion != null && account.sendAnywayVersion == serverVersion
+    }
 
     /**
      * Local storage had to be reset (plan 4.2 step 7, feature #37). The app shows the recovery

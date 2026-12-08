@@ -25,6 +25,9 @@ enum class ShellMessage(@StringRes val text: Int) {
     ACCOUNT_REMOVED_PASTED_TOKEN(R.string.accounts_removed_pasted_token),
     ACCOUNT_REMOVE_FAILED(R.string.accounts_remove_failed),
     EXPORT_FAILED(R.string.accounts_export_failed),
+
+    // --- Utkorg (underhåll 2026-12) ---
+    SEND_ANYWAY_FAILED(R.string.shell_send_anyway_failed),
 }
 
 /**
