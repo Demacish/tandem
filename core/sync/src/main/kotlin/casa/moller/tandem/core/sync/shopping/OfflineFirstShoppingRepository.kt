@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 
 /**
  * [ShoppingRepository] on Room and the outbox (plan 3.5, 5.3, 5.7; features #9, #11-#14). See the
@@ -97,13 +98,17 @@ internal class OfflineFirstShoppingRepository @Inject constructor(
             }.orEmpty()
             ShoppingOrdering(positions, categories.associate { it.id to it.name })
         }
+        // "Per recept": the list recipes with the days of their meals.
+        val withDays = combine(shopping.observeListRecipes(accountId), shopping.observeMealDates(accountId)) { recipes, days ->
+            recipes to days.mapNotNull { row -> runCatching { LocalDate.parse(row.date) }.getOrNull()?.let { row.id to it } }.toMap()
+        }
         combine(
             shopping.observeEntries(accountId),
-            shopping.observeListRecipes(accountId),
+            withDays,
             stores.observeFoods(accountId),
             shopping.observeOutbox(accountId),
             ordering,
-        ) { entries, listRecipes, foods, outbox, order ->
+        ) { entries, (listRecipes, mealDates), foods, outbox, order ->
             val onHand = foods.filter { it.onHand }.mapTo(HashSet()) { it.id }
             val recipes = listRecipes.associateBy { it.localId }
             val queued = outbox.filter { it.entity == OutboxEntities.SHOPPING_ENTRY }
@@ -112,7 +117,7 @@ internal class OfflineFirstShoppingRepository @Inject constructor(
             val models = entries.map { entry ->
                 val pending = entry.localId in pendingLocal || (entry.serverId != null && entry.serverId in pendingServer)
                 val foodOnHand = entry.foodId?.let { it in onHand } == true
-                entry.toModel(onHand = foodOnHand, pending = pending, listRecipe = recipes[entry.listRecipeId])
+                entry.toModel(onHand = foodOnHand, pending = pending, listRecipe = recipes[entry.listRecipeId], mealDates = mealDates)
             }
             order.sort(ShoppingOrdering.filter(models, filter))
         }

@@ -250,7 +250,12 @@ fun ShoppingHistoryRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
 /** "Dela som text" (#13): the aisles still to buy as plain text, with plain fractions any app can show. */
 internal fun shareText(title: String, sections: List<ShoppingSection>, style: AmountStyle, locale: Locale, resources: Resources): String =
-    ShoppingFormat(locale, style, plainFractions = true).shareText(title, sections, resources.getString(R.string.shopping_other_category))
+    ShoppingFormat(locale, style, plainFractions = true).shareText(
+        title,
+        sections,
+        resources.getString(R.string.shopping_other_category),
+        resources.getString(R.string.shopping_recipe_unnamed),
+    )
 
 /** Opens Android's share sheet with [text]. */
 private fun Context.shareText(text: String, resources: Resources) {

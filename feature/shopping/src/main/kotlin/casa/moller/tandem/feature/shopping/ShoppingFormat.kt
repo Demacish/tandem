@@ -71,21 +71,23 @@ class ShoppingFormat(private val locale: Locale, private val style: AmountStyle 
         listOfNotNull(amount(item.amount), item.unitName?.takeIf { it.isNotBlank() }, item.foodName).joinToString(" ")
 
     /**
-     * "Dela som text" (#13): the title, then every aisle in walking order with its entries, plain
-     * text for any app ("- 2 dl grädde"). Only what is still to buy (not checked, not delayed).
+     * "Dela som text" (#13): the title, then every aisle in walking order (or, per recipe, every
+     * recipe) with its entries, plain text for any app ("- 2 dl grädde"). Only what is still to buy
+     * (not checked, not delayed).
      */
-    fun shareText(title: String, sections: List<ShoppingSection>, otherCategory: String): String = buildString {
-        append(title)
-        sections.forEach { section ->
-            append("\n\n")
-            append(section.name ?: otherCategory)
-            // Fas 5: the rows as the screen shows them (merged).
-            section.rows.forEach { row ->
-                append("\n- ")
-                append(line(row))
+    fun shareText(title: String, sections: List<ShoppingSection>, otherCategory: String, unnamedRecipe: String = otherCategory): String =
+        buildString {
+            append(title)
+            sections.forEach { section ->
+                append("\n\n")
+                append(section.name ?: if (section.recipe != null) unnamedRecipe else otherCategory)
+                // Fas 5: the rows as the screen shows them (merged).
+                section.rows.forEach { row ->
+                    append("\n- ")
+                    append(line(row))
+                }
             }
         }
-    }
 }
 
 /** Between the amounts of a merged row that do not convert ("5 dl + 1 st"). */

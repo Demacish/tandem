@@ -340,6 +340,32 @@ class ShoppingScreenshotTest {
     @Config(qualifiers = "sv-$PHONE")
     fun storeModeMerged() = capture("phone_store_mode_merged_light_sv", ShoppingShot.STORE_MODE_MERGED)
 
+    // "Per recept": one card per recipe with the meal's day and the servings, "Övrigt" last (phone,
+    // dark, font scale 2, tablet in both orientations with two columns, the grid).
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE_TALL")
+    fun listByRecipe() = capture("phone_shopping_by_recipe_light_sv", ShoppingShot.LIST_BY_RECIPE)
+
+    @Test
+    fun listByRecipeDark() = capture("phone_shopping_by_recipe_dark", ShoppingShot.LIST_BY_RECIPE, darkTheme = true)
+
+    @Test
+    fun listByRecipeFontScale2() = capture("phone_shopping_by_recipe_font2_light", ShoppingShot.LIST_BY_RECIPE, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "sv-$TABLET")
+    fun listByRecipeTablet() = capture("tablet_shopping_by_recipe_light_sv", ShoppingShot.LIST_BY_RECIPE)
+
+    @Test
+    @Config(qualifiers = "sv-$TABLET_PORTRAIT")
+    fun listByRecipeTabletPortraitDark() =
+        capture("tablet_portrait_shopping_by_recipe_dark_sv", ShoppingShot.LIST_BY_RECIPE, darkTheme = true)
+
+    @Test
+    @Config(qualifiers = "sv-$PHONE")
+    fun gridByRecipe() = capture("phone_shopping_grid_by_recipe_light_sv", ShoppingShot.GRID_BY_RECIPE)
+
     private fun capture(
         name: String,
         shot: ShoppingShot,

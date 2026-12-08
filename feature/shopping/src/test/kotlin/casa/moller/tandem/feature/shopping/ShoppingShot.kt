@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import casa.moller.tandem.core.model.shopping.ParsedIngredient
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.feature.shopping.recipe.RecipeShoppingButton
 import casa.moller.tandem.feature.shopping.recipe.RecipeShoppingContent
 import casa.moller.tandem.feature.shopping.recipe.RecipeShoppingPan
@@ -99,7 +100,19 @@ internal enum class ShoppingShot(val content: @Composable () -> Unit) {
             onAction = {},
         )
     }),
+
+    // "Per recept": one card per recipe (the gratin planned for Tuesday, the cake without a meal), "Övrigt" last.
+    LIST_BY_RECIPE({ ListShot(byRecipe()) }),
+    GRID_BY_RECIPE({ ListShot(byRecipe(gridView = true)) }),
 }
+
+/** "Per recept": the merged sample list grouped per recipe (grädde stays one row per recipe). */
+private fun byRecipe(gridView: Boolean = false): ShoppingUiState = ShoppingSamples.state(
+    entries = ShoppingSamples.byRecipeEntries,
+    conversions = ShoppingSamples.conversions,
+    gridView = gridView,
+    groupBy = ShoppingGroupBy.RECIPE,
+)
 
 /** Fas 5: the list with the same foods in several units, merged with the sample conversions. */
 private fun merged(gridView: Boolean = false, checkedExpanded: Boolean = false, readOnly: Boolean = false): ShoppingUiState =

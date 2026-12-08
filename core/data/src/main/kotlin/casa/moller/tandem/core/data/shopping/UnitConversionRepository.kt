@@ -1,5 +1,6 @@
 package casa.moller.tandem.core.data.shopping
 
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.model.shopping.UnitConversions
 import kotlinx.coroutines.flow.Flow
 
@@ -17,8 +18,9 @@ interface UnitConversionRepository {
 }
 
 /**
- * How the active account shows the shopping list (Fas 5, plan §8.2 "Rutnätsvy med stora rutor"):
- * remembered per account on this device (DataStore), off by default. Implemented in core:sync.
+ * How the active account shows the shopping list (Fas 5, plan §8.2 "Rutnätsvy med stora rutor", and
+ * "Per recept"): remembered per account on this device (DataStore), rows by aisle by default.
+ * Implemented in core:sync.
  */
 interface ShoppingViewPreferences {
     /** The list as a grid of large tiles instead of rows. */
@@ -26,4 +28,10 @@ interface ShoppingViewPreferences {
 
     /** Turns the grid on or off for the active account (nothing happens without an account). */
     suspend fun setGridView(enabled: Boolean)
+
+    /** By aisle in the store's walking order, or one section per recipe or meal on the list. */
+    val groupBy: Flow<ShoppingGroupBy>
+
+    /** Chooses the grouping for the active account (nothing happens without an account). */
+    suspend fun setGroupBy(groupBy: ShoppingGroupBy)
 }

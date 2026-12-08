@@ -24,6 +24,7 @@ import casa.moller.tandem.core.network.dto.SupermarketCategoryDto
 import casa.moller.tandem.core.network.dto.SupermarketDto
 import casa.moller.tandem.core.sync.remote.tandoorMillis
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -121,8 +122,13 @@ internal fun SupermarketDto.relationEntities(accountId: String): List<Supermarke
     }
 }
 
-/** A row as the screens see it. */
-internal fun ShoppingEntryEntity.toModel(onHand: Boolean, pending: Boolean, listRecipe: ShoppingListRecipeEntity?): ShoppingEntry =
+/** A row as the screens see it; [mealDates] the stored meals' days by local id ("Per recept"). */
+internal fun ShoppingEntryEntity.toModel(
+    onHand: Boolean,
+    pending: Boolean,
+    listRecipe: ShoppingListRecipeEntity?,
+    mealDates: Map<Long, LocalDate> = emptyMap(),
+): ShoppingEntry =
     ShoppingEntry(
         id = localId,
         food = ShoppingFood(id = foodId, name = foodName, pluralName = foodPluralName, categoryId = categoryId, onHand = onHand),
@@ -135,12 +141,14 @@ internal fun ShoppingEntryEntity.toModel(onHand: Boolean, pending: Boolean, list
         addedBy = createdByName,
         addedById = createdBy,
         recipe = listRecipeId?.let { id ->
+            val meal = mealPlanId ?: listRecipe?.mealPlanId
             ShoppingRecipeLabel(
                 listRecipeId = id,
                 recipeId = recipeId ?: listRecipe?.recipeId,
                 recipeName = recipeName ?: listRecipe?.recipeName,
-                mealPlanId = mealPlanId ?: listRecipe?.mealPlanId,
+                mealPlanId = meal,
                 servings = listRecipe?.servings ?: 1.0,
+                mealDate = meal?.let(mealDates::get),
             )
         },
         ingredientId = ingredientId,

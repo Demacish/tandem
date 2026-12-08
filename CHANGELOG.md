@@ -6,6 +6,15 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+**Inköpslistan per recept**
+
+- I inköpslistans meny kan du välja **Visa per recept**. Då får varje recept eller måltid på listan
+  ett eget kort med receptets namn, dagen i matsedeln (om måltiden är planerad) och antal portioner.
+  Varor du har lagt till själv står under **Övrigt**.
+- Samma vara slås inte ihop mellan olika recept, så du ser vad varje recept behöver. Varorna står i
+  butikens ordning och visar sin avdelning. Bocka av fungerar som vanligt.
+- Valet sparas per konto. **Visa per avdelning** tar tillbaka den vanliga listan.
+
 ## [0.10.0] – 2026-12-08
 
 Receptet som tabell, stöd för Tandoor upp till 2.7.9 och en utkorg som inte fastnar på ett

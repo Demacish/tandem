@@ -15,6 +15,8 @@ import casa.moller.tandem.core.model.error.errorOrNull
 import casa.moller.tandem.core.model.shopping.ParsedIngredient
 import casa.moller.tandem.core.model.shopping.ShoppingEntry
 import casa.moller.tandem.core.model.shopping.ShoppingEntryDraft
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
+import casa.moller.tandem.core.model.shopping.ShoppingHistoryItem
 import casa.moller.tandem.feature.shopping.navigation.ShoppingListKey
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -66,6 +68,8 @@ import kotlinx.datetime.toLocalDateTime
  *   ([MergedShoppingRow]); checking, "köp senare" and their undo act on every entry of the row (one
  *   BULK_CHECK outbox row per entry, sent as one bulk call), the server's rows stay separate.
  * - **Grid** (Fas 5): rows or large tiles, per account ([ShoppingViewPreferences]).
+ * - **Per recept:** by aisle, or one section per recipe or meal on the list, per account; the same
+ *   food is then merged only within its recipe.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = ShoppingViewModel.Factory::class)
@@ -148,10 +152,10 @@ class ShoppingViewModel @AssistedInject internal constructor(
         listId,
         sections,
         addState,
-        combine(transient, shopping.observeHistory(), viewPreferences.gridView) { state, history, grid ->
-            Triple(state, history, grid)
+        combine(transient, shopping.observeHistory(), viewPreferences.gridView, viewPreferences.groupBy) { state, history, grid, groupBy ->
+            Local(state, history, grid, groupBy)
         },
-    ) { snapshot, list, (checkedOpen, laterOpen, addOpen), add, (local, history, grid) ->
+    ) { snapshot, list, (checkedOpen, laterOpen, addOpen), add, (local, history, grid, groupBy) ->
         val readOnly = snapshot.permissions.readOnly
         ShoppingUiState(
             loading = false,
@@ -163,7 +167,7 @@ class ShoppingViewModel @AssistedInject internal constructor(
             supermarkets = snapshot.supermarkets,
             store = snapshot.store,
             categories = snapshot.categories,
-            grouped = snapshot.grouped(),
+            grouped = snapshot.grouped(groupBy),
             amountStyle = AmountStyle.of(snapshot.preferences),
             pendingCount = snapshot.pendingCount,
             syncNotice = ShoppingSyncNotice.of(snapshot.pause),
@@ -179,6 +183,7 @@ class ShoppingViewModel @AssistedInject internal constructor(
             progressSince = snapshot.now.toLocalDateTime(TimeZone.currentSystemDefault()).date
                 .atStartOfDayIn(TimeZone.currentSystemDefault()),
             gridView = grid,
+            groupBy = groupBy,
         ).also { latestDelayHours = snapshot.preferences.defaultDelayHours }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ShoppingUiState())
 
@@ -216,6 +221,7 @@ class ShoppingViewModel @AssistedInject internal constructor(
             is ShoppingAction.EditList -> editing { it.toggleList(action.listId) }
             is ShoppingAction.EditPart -> editPart(action.id)
             ShoppingAction.ToggleGrid -> toggleGrid()
+            ShoppingAction.ToggleGroupBy -> toggleGroupBy()
             ShoppingAction.SaveEdit -> saveEdit()
             ShoppingAction.DeleteEdited -> deleteEdited()
             ShoppingAction.RemoveEditedRecipe -> removeEditedRecipe()
@@ -294,6 +300,15 @@ class ShoppingViewModel @AssistedInject internal constructor(
     private fun toggleGrid() {
         val grid = !uiState.value.gridView
         viewModelScope.launch { viewPreferences.setGridView(grid) }
+    }
+
+    /**
+     * By aisle or "Per recept", remembered per account. Guests may switch too (it only changes the
+     * view); the same food is then merged only within its recipe ([ShoppingGrouping]).
+     */
+    private fun toggleGroupBy() {
+        val next = if (uiState.value.groupBy == ShoppingGroupBy.RECIPE) ShoppingGroupBy.AISLE else ShoppingGroupBy.RECIPE
+        viewModelScope.launch { viewPreferences.setGroupBy(next) }
     }
 
     private fun takeBack() {
@@ -525,6 +540,14 @@ class ShoppingViewModel @AssistedInject internal constructor(
         val plain = BigDecimal(amount).setScale(AMOUNT_DECIMALS, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
         return plain.replace('.', DecimalFormatSymbols.getInstance().decimalSeparator)
     }
+
+    /** What the screen keeps beside the list: the sheets, the history and how the list is shown. */
+    private data class Local(
+        val transient: Transient,
+        val history: List<ShoppingHistoryItem>,
+        val grid: Boolean,
+        val groupBy: ShoppingGroupBy,
+    )
 
     private data class Transient(
         val refreshing: Boolean = false,

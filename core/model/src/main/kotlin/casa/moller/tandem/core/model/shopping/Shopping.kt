@@ -1,6 +1,7 @@
 package casa.moller.tandem.core.model.shopping
 
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 // Phase 2 (grund lane): the shopping list as the screens see it (plan 6.2 "Handla", features
 // #9-#14). Ids: an object created offline has a NEGATIVE id until the server knows it (plan 5.7);
@@ -68,6 +69,7 @@ data class ShoppingEntry(
  *
  * @property listRecipeId the `ShoppingListRecipe` (local id, negative while offline).
  * @property mealPlanId the meal, if the entries are for a planned meal.
+ * @property mealDate the meal's day, when the meal is stored on the device ("Per recept" shows it).
  */
 data class ShoppingRecipeLabel(
     val listRecipeId: Long,
@@ -75,7 +77,14 @@ data class ShoppingRecipeLabel(
     val recipeName: String? = null,
     val mealPlanId: Long? = null,
     val servings: Double = 1.0,
+    val mealDate: LocalDate? = null,
 )
+
+/**
+ * How the list is grouped (remembered per account): by aisle in the store's walking order, or one
+ * section per recipe or meal on the list ("Per recept", Norish's "By Recipe").
+ */
+enum class ShoppingGroupBy { AISLE, RECIPE }
 
 /** A named Tandoor shopping list (`/api/shopping-list/`), e.g. "Veckohandling". */
 data class ShoppingList(val id: Long, val name: String, val description: String = "", val color: String? = null)

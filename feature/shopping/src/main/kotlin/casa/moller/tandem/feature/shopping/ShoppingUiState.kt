@@ -4,6 +4,7 @@ import casa.moller.tandem.core.model.error.TandemError
 import casa.moller.tandem.core.model.shopping.ParsedIngredient
 import casa.moller.tandem.core.model.shopping.ShoppingChange
 import casa.moller.tandem.core.model.shopping.ShoppingEntry
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.model.shopping.ShoppingHistoryItem
 import casa.moller.tandem.core.model.shopping.ShoppingList
 import casa.moller.tandem.core.model.shopping.Supermarket
@@ -126,6 +127,8 @@ data class EditEntryState(
  *   every checked entry.
  * @property gridView Fas 5 (plan §8.2 "Rutnätsvy med stora rutor", Bring!): the list as a grid of
  *   large tiles, remembered per account ([ShoppingAction.ToggleGrid]).
+ * @property groupBy by aisle, or "Per recept" (Norish's "By Recipe"): one section per recipe or meal
+ *   on the list, remembered per account ([ShoppingAction.ToggleGroupBy]).
  */
 data class ShoppingUiState(
     val loading: Boolean = true,
@@ -151,6 +154,7 @@ data class ShoppingUiState(
     val history: List<ShoppingHistoryItem> = emptyList(),
     val progressSince: Instant? = null,
     val gridView: Boolean = false,
+    val groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE,
 ) {
     val canEdit: Boolean
         get() = !readOnly
@@ -248,6 +252,9 @@ sealed interface ShoppingAction {
 
     /** Fas 5 (plan §8.2): rows or the grid of large tiles, from the list's menu. */
     data object ToggleGrid : ShoppingAction
+
+    /** By aisle or "Per recept", from the list's menu. */
+    data object ToggleGroupBy : ShoppingAction
 }
 
 /** What a snackbar says after a change. */

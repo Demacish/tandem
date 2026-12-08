@@ -186,6 +186,17 @@ abstract class ShoppingDao {
     )
     abstract fun observeCreators(accountId: String): Flow<List<CreatorRow>>
 
+    /**
+     * "Per recept" on the list: the day of every stored meal that rows or recipes on the list belong
+     * to (a meal outside the stored plan window has none).
+     */
+    @Query(
+        "SELECT local_id AS id, from_date AS date FROM meal_plan WHERE account_id = :accountId AND local_id IN " +
+            "(SELECT meal_plan_id FROM shopping_list_recipe WHERE account_id = :accountId AND meal_plan_id IS NOT NULL " +
+            "UNION SELECT meal_plan_id FROM shopping_entry WHERE account_id = :accountId AND meal_plan_id IS NOT NULL)",
+    )
+    abstract fun observeMealDates(accountId: String): Flow<List<MealDateRow>>
+
     // ---------------------------------------------------------------- building blocks (Room)
 
     @Upsert
@@ -200,3 +211,6 @@ abstract class ShoppingDao {
 
 /** 0.3.0 komplettering: a user who created stored rows, with the display name the rows carry (if any). */
 data class CreatorRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "name") val name: String?)
+
+/** A meal on the shopping list and its first day (`yyyy-MM-dd`, the meal plan's own format). */
+data class MealDateRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "date") val date: String)

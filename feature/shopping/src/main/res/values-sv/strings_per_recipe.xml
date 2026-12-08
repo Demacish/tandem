@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Per recept": listan grupperad efter receptet eller måltiden varje vara kommer från. -->
+    <string name="shopping_group_by_recipe">Visa per recept</string>
+    <string name="shopping_group_by_aisle">Visa per avdelning</string>
+    <string name="shopping_recipe_unnamed">Recept</string>
+    <plurals name="shopping_recipe_servings">
+        <item quantity="one">%s portion</item>
+        <item quantity="other">%s portioner</item>
+    </plurals>
+</resources>
