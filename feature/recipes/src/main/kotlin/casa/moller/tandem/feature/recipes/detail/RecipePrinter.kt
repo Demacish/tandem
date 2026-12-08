@@ -74,11 +74,8 @@ internal class RecipePrinter(private val context: Context) {
         return true
     }
 
-    private inner class PrintClient(
-        private val name: String,
-        private val printManager: PrintManager,
-        private val onFailed: () -> Unit,
-    ) : WebViewClient() {
+    private inner class PrintClient(private val name: String, private val printManager: PrintManager, private val onFailed: () -> Unit) :
+        WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
         override fun onPageFinished(view: WebView, url: String?) {
