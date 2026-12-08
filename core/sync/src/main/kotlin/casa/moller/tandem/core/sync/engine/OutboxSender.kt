@@ -19,6 +19,7 @@ import casa.moller.tandem.core.network.dto.ViewLogCreateRequestDto
 import casa.moller.tandem.core.network.json.TandoorDates
 import casa.moller.tandem.core.network.json.TandoorJson
 import casa.moller.tandem.core.network.paging.Paginator
+import casa.moller.tandem.core.sync.SyncSchedule
 import casa.moller.tandem.core.sync.account.ActiveSource
 import casa.moller.tandem.core.sync.guard.SyncGuard
 import casa.moller.tandem.core.sync.permissions.SpaceRoleSync
@@ -43,7 +44,10 @@ internal enum class DrainResult {
     /** Nothing (more) to send. */
     DONE,
 
-    /** A temporary failure (offline, timeout, 5xx): try again later with backoff. */
+    /**
+     * A temporary failure (offline, timeout, 502/503/504), or rows held back after a server error of
+     * their own (utkorg): try again later with backoff.
+     */
     RETRY,
 
     /** The guard holds requests back (unauthorized, blocked, throttled, circuit breaker): wait for the next sync. */
@@ -66,8 +70,18 @@ internal enum class DrainResult {
  * - **Answers**: 2xx done; 404 = deleted elsewhere, dropped; 400 = FAILED (kept for "Pending
  *   changes"); 401/403, blocked and 429 stop the drain and keep the row (a 429 is never retried
  *   automatically: the next sync after its `Retry-After` sends it, plan 4.1); offline, timeouts
- *   and 5xx keep the row for a retry with backoff. 404 and 400 count in the circuit breaker
- *   (`SyncGuard`), which stops the drain after 5 within 100 s.
+ *   and 502/503/504 (the proxy or the whole server is down) keep the row and end the drain for a
+ *   retry with backoff. 404 and 400 count in the circuit breaker (`SyncGuard`), which stops the
+ *   drain after 5 within 100 s.
+ * - **A server error of the row's own** (utkorg, underhåll 2026-12: any other 5xx, e.g. Tandoor's
+ *   500 for a body it cannot store): the row is held back with its own backoff ([OutboxBackoff],
+ *   1 minute ×4 per try up to 6 hours) and only what waits for it waits too (its dependents, later
+ *   rows of the same object, rows naming its temporary id); the drain goes on with independent
+ *   rows in their order. A second such row in the same drain ends it ([DrainResult.RETRY]): then
+ *   the server looks broken, not the rows. After [SyncSchedule.OUTBOX_SERVER_ERROR_ATTEMPTS]
+ *   attempts the row is refused like a 400 (FAILED with its dependents, "server error" under Mer →
+ *   Diagnostik), but only in a drain where another write got through, so an outage that fails
+ *   every write never turns the queue into refused rows.
  * - **Cook log:** the same rules, applied to the `cook_log` entry in the same transaction as the
  *   outbox row (`CookLogDao`): 201 makes it the server's entry, a deleted recipe (not stored, 404,
  *   or Tandoor's 400 on the `recipe` field) drops it with the reason, any other 400 marks it
@@ -100,8 +114,20 @@ internal class OutboxSender @Inject constructor(
     // 0.3.0 review (fix-data): the role is read again after a refused write; rows that can never be sent are recorded.
     private val roles: SpaceRoleSync,
     private val dropped: DroppedChanges,
+    // Utkorg (underhåll 2026-12): rows held back after a server error of their own.
+    private val backoff: OutboxBackoff,
 ) {
     private val mutex = Mutex()
+
+    /**
+     * What one drain saw (utkorg): writes that got through, rows with server errors of their own,
+     * and those of them that used up their attempts (id to how the row is refused, as a 400 would be).
+     */
+    private class DrainRun {
+        var sent: Int = 0
+        var serverErrors: Int = 0
+        val exhausted: MutableMap<Long, suspend () -> Unit> = linkedMapOf()
+    }
 
     suspend fun drain(remote: ActiveSource.Remote, maxRows: Int = MAX_ROWS_PER_DRAIN): DrainResult = mutex.withLock {
         val database = databases.get(remote.kind)
@@ -114,29 +140,59 @@ internal class OutboxSender @Inject constructor(
         outbox.resumeAll(accountId)
         outbox.resetInFlight(accountId)
         if (isGuest(database, accountId)) refuseForGuest(remote)
+        val run = DrainRun()
+        val result = sendRows(remote, maxRows, run)
+        // Utkorg: rows that used up their attempts are refused only when other writes got through.
+        if (run.sent > 0) {
+            run.exhausted.forEach { (id, refuse) ->
+                refuse()
+                backoff.release(remote.kind, id)
+            }
+        }
+        // Utkorg: rows still held back after a server error of their own need a later drain.
+        if (result == DrainResult.DONE && hasHeldRows(remote)) DrainResult.RETRY else result
+    }
+
+    /** The drain's loop: sends up to [maxRows] ready rows that are not held back; returns how it ends. */
+    private suspend fun sendRows(remote: ActiveSource.Remote, maxRows: Int, run: DrainRun): DrainResult {
+        val database = databases.get(remote.kind)
+        val outbox = database.outboxDao()
+        val accountId = remote.accountId
         // Grows with the recipes created in this drain: their "Klart!" rows follow right after them.
         val storedRecipes = database.recipeDao().getRecipeIds(accountId).toHashSet()
         repeat(maxRows) {
             // Phase 2 (konto lane): the user switched to another account: its own drain follows.
-            if (!caller.isCurrent(remote)) return@withLock DrainResult.STOPPED
-            if (!network.online.value) return@withLock DrainResult.RETRY
-            val row = outbox.nextReady(accountId) ?: return@withLock DrainResult.DONE
+            if (!caller.isCurrent(remote)) return DrainResult.STOPPED
+            if (!network.online.value) return DrainResult.RETRY
+            val row = backoff.nextReady(outbox, remote.kind, accountId) ?: return DrainResult.DONE
             if (outbox.markInFlight(row.id) != 1) return@repeat
-            sendRow(remote, row, storedRecipes)?.let { return@withLock it }
+            sendRow(remote, row, storedRecipes, run)?.let { return it }
         }
-        DrainResult.DONE
+        return DrainResult.DONE
+    }
+
+    /** Utkorg: rows of [remote]'s account are held back after a server error of their own (they need a later drain). */
+    private suspend fun hasHeldRows(remote: ActiveSource.Remote): Boolean {
+        val held = backoff.held(remote.kind)
+        if (held.isEmpty()) return false
+        return databases.get(remote.kind).outboxDao().getRows(held.toList()).any { it.accountId == remote.accountId }
     }
 
     /** Sends one claimed row; returns how the drain ends, or null to go on with the next row. */
-    private suspend fun sendRow(remote: ActiveSource.Remote, row: OutboxEntity, storedRecipes: MutableSet<Long>): DrainResult? {
+    private suspend fun sendRow(
+        remote: ActiveSource.Remote,
+        row: OutboxEntity,
+        storedRecipes: MutableSet<Long>,
+        run: DrainRun,
+    ): DrainResult? {
         val outbox = databases.get(remote.kind).outboxDao()
         val temporaryRecipe = row.serverId?.takeIf { row.entity == OutboxEntities.RECIPE && it < 0 }
         if (temporaryRecipe != null && outbox.hasCreate(remote.accountId, OutboxEntities.RECIPE_EDIT, temporaryRecipe)) {
             return waitForCreates(remote, row, listOf(OutboxEntities.RECIPE_EDIT to temporaryRecipe))
         }
-        if (row.op == OutboxOps.COOK_LOG) return sendCookLog(remote, row, storedRecipes)
+        if (row.op == OutboxOps.COOK_LOG) return sendCookLog(remote, row, storedRecipes, run)
         val handler = handlers[row.entity]?.takeIf { row.op != OutboxOps.VIEW_LOG }
-        if (handler != null) return sendWithHandler(remote, handler, row, storedRecipes)
+        if (handler != null) return sendWithHandler(remote, handler, row, storedRecipes, run)
         return when (val result = send(remote, row, storedRecipes)) {
             // Nothing to send for it (unknown operation or a recipe that is gone).
             null -> {
@@ -146,10 +202,11 @@ internal class OutboxSender @Inject constructor(
 
             is Outcome.Success -> {
                 outbox.markDone(row.id)
+                run.sent++
                 null
             }
 
-            is Outcome.Failure -> handleFailure(remote, row, result.error)
+            is Outcome.Failure -> handleFailure(remote, row, result.error, run)
         }
     }
 
@@ -210,6 +267,7 @@ internal class OutboxSender @Inject constructor(
         handler: OutboxHandler,
         row: OutboxEntity,
         storedRecipes: MutableSet<Long>,
+        run: DrainRun,
     ): DrainResult? {
         val database = databases.get(remote.kind)
         val outbox = database.outboxDao()
@@ -237,10 +295,12 @@ internal class OutboxSender @Inject constructor(
             when (val result = handler.send(remote, row, payload)) {
                 OutboxResult.Sent, OutboxResult.Dropped -> {
                     outbox.markDone(row.id)
+                    if (result == OutboxResult.Sent) run.sent++
                     null
                 }
 
                 is OutboxResult.Created -> {
+                    run.sent++
                     if (row.entity in RECIPE_CREATES) storedRecipes += result.serverId
                     if (localId != null && localId < 0) {
                         ids.completeCreate(remote.accountId, row.id, row.entity, localId, result.serverId, clock.nowMillis())
@@ -250,7 +310,7 @@ internal class OutboxSender @Inject constructor(
                     null
                 }
 
-                is OutboxResult.Failed -> handleFailure(remote, row, result.error)
+                is OutboxResult.Failed -> handleFailure(remote, row, result.error, run)
             }
         }
     }
@@ -309,7 +369,7 @@ internal class OutboxSender @Inject constructor(
      * Sends one `COOK_LOG` row and settles its `cook_log` entry; returns how the drain ends, or
      * null to go on with the next row.
      */
-    private suspend fun sendCookLog(remote: ActiveSource.Remote, row: OutboxEntity, storedRecipes: Set<Long>): DrainResult? {
+    private suspend fun sendCookLog(remote: ActiveSource.Remote, row: OutboxEntity, storedRecipes: Set<Long>, run: DrainRun): DrainResult? {
         val database = databases.get(remote.kind)
         val cookLog = database.cookLogDao()
         val accountId = remote.accountId
@@ -334,7 +394,7 @@ internal class OutboxSender @Inject constructor(
                 cookLog.markDropped(accountId, localId, row.id, CookLogProblems.RECIPE_UNKNOWN, rules)
                 null
             } else {
-                handleFailure(remote, row, error, gone, rejected)
+                handleFailure(remote, row, error, run, gone, rejected)
             }
         }
         if (row.attempts > 0) {
@@ -344,6 +404,7 @@ internal class OutboxSender @Inject constructor(
 
                 is Outcome.Success -> found.value?.let { existing ->
                     settleSent(remote, row, localId, existing, request)
+                    run.sent++
                     return null
                 }
             }
@@ -351,6 +412,7 @@ internal class OutboxSender @Inject constructor(
         return when (val sent = caller.call(remote, background = true) { logs.createCookLog(request) }) {
             is Outcome.Success -> {
                 settleSent(remote, row, localId, sent.value, request)
+                run.sent++
                 null
             }
 
@@ -422,6 +484,7 @@ internal class OutboxSender @Inject constructor(
     /**
      * Applies the failure to the row; returns how the drain ends, or null to go on with the next row.
      *
+     * @param run what this drain saw so far (utkorg: server errors of the row's own).
      * @param gone what a 404 does (default: the row is dropped).
      * @param rejected what a 400 (or an unsupported row) does with the error code (default: FAILED).
      */
@@ -429,6 +492,7 @@ internal class OutboxSender @Inject constructor(
         remote: ActiveSource.Remote,
         row: OutboxEntity,
         error: TandemError,
+        run: DrainRun,
         gone: suspend () -> Unit = { databases.get(remote.kind).outboxDao().markDone(row.id) },
         rejected: suspend (String) -> Unit = { code -> databases.get(remote.kind).outboxDao().markFailed(row.id, code) },
     ): DrainResult? {
@@ -460,6 +524,9 @@ internal class OutboxSender @Inject constructor(
                 DrainResult.STOPPED
             }
 
+            // Utkorg: an error of the row's own holds back only the row and what waits for it.
+            error.isOwnServerError -> serverError(remote, row, error, run) { rejected(error.code()) }
+
             error.isConnectivityProblem || error is TandemError.ServerError -> {
                 outbox.markRetry(row.id, error.code())
                 DrainResult.RETRY
@@ -473,7 +540,36 @@ internal class OutboxSender @Inject constructor(
         }
     }
 
+    /**
+     * Utkorg (underhåll 2026-12): [row] got a server error of its own on this attempt (`markInFlight`
+     * counted it, so it is one more than the row read before). It waits with its own backoff and the
+     * drain goes on, unless this is the drain's second such row; with its attempts used up it is
+     * refused with [refuse] (as a 400: FAILED with its dependents, a cook log entry rejected) at the
+     * end of the drain if other writes got through (see [drain]).
+     */
+    private suspend fun serverError(
+        remote: ActiveSource.Remote,
+        row: OutboxEntity,
+        error: TandemError,
+        run: DrainRun,
+        refuse: suspend () -> Unit,
+    ): DrainResult? {
+        val attempt = row.attempts + 1
+        databases.get(remote.kind).outboxDao().markRetry(row.id, error.code())
+        backoff.hold(remote.kind, row.id, attempt)
+        if (attempt >= SyncSchedule.OUTBOX_SERVER_ERROR_ATTEMPTS) run.exhausted[row.id] = refuse
+        run.serverErrors++
+        return if (run.serverErrors >= SyncSchedule.OUTBOX_SERVER_ERRORS_PER_DRAIN) DrainResult.RETRY else null
+    }
+
+    /** Utkorg: a 5xx about this request, not 502/503/504 (the proxy or the whole server is down). */
+    private val TandemError.isOwnServerError: Boolean
+        get() = this is TandemError.ServerError && code !in SERVER_DOWN
+
     private companion object {
+        /** Utkorg: 5xx answers that mean the proxy or the whole server is down, not this row. */
+        val SERVER_DOWN: Set<Int> = setOf(502, 503, 504)
+
         /** At most this many rows per drain; the next drain continues. */
         const val MAX_ROWS_PER_DRAIN = 50
         const val UNSUPPORTED = "tandem.sync.unsupported-outbox-op"

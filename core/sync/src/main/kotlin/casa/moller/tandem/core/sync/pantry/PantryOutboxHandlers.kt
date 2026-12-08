@@ -14,6 +14,7 @@ import casa.moller.tandem.core.network.json.TandoorDates
 import casa.moller.tandem.core.network.paging.Paginator
 import casa.moller.tandem.core.sync.SyncSchedule
 import casa.moller.tandem.core.sync.account.ActiveSource
+import casa.moller.tandem.core.sync.engine.OutboxBackoff
 import casa.moller.tandem.core.sync.engine.OutboxHandler
 import casa.moller.tandem.core.sync.engine.OutboxResult
 import casa.moller.tandem.core.sync.platform.SyncClock
@@ -549,13 +550,15 @@ internal class FoodOnHandBatchSender @Inject constructor(
     private val databases: TandemDatabaseFactory,
     private val caller: RemoteCaller,
     private val changes: PantryChanges,
+    // Utkorg (underhåll 2026-12): a row held back after a server error of its own never rides along in a batch.
+    private val backoff: OutboxBackoff,
 ) {
     suspend fun send(remote: ActiveSource.Remote, row: OutboxEntity, payload: String): OutboxResult {
         val outbox = databases.get(remote.kind).outboxDao()
         val onHand = (PantryPayloads.parse(payload)?.get(PantryPayloads.FIELD_ON_HAND) as? JsonPrimitive)?.booleanOrNull
             ?: return OutboxResult.Failed(TandemError.Unknown(UNSUPPORTED))
         val batchKey = row.batchKey ?: PantryPayloads.onHandBatchKey(onHand)
-        val others = outbox.nextReadyBatch(remote.accountId, batchKey, MAX_BATCH - 1)
+        val others = backoff.nextReadyBatch(outbox, remote.kind, remote.accountId, batchKey, MAX_BATCH - 1)
             .filter { it.id != row.id && outbox.markInFlight(it.id) == 1 }
         val ids = (listOf(row) + others).mapNotNull { it.serverId }.filter { it > 0 }.distinct()
         if (ids.isEmpty()) {

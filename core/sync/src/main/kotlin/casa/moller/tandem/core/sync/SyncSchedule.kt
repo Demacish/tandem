@@ -110,6 +110,28 @@ object SyncSchedule {
     /** First retry delay of the outbox worker (exponential backoff, plan 3.5). */
     val OUTBOX_BACKOFF: Duration = 30.seconds
 
+    /**
+     * Utkorg (underhåll 2026-12): a write the server answers with an error of its own (a 5xx other
+     * than 502/503/504, e.g. Tandoor's 500 for one row) waits this long before its next try, then
+     * [OUTBOX_SERVER_ERROR_FACTOR] times longer after every further one, at most
+     * [OUTBOX_SERVER_ERROR_MAX_DELAY] (1, 4, 16, 64, 256 minutes, then 6 hours). Only the row and
+     * what waits for it are held back (`OutboxBackoff`); independent rows go on.
+     */
+    val OUTBOX_SERVER_ERROR_FIRST_DELAY: Duration = 1.minutes
+    const val OUTBOX_SERVER_ERROR_FACTOR: Int = 4
+    val OUTBOX_SERVER_ERROR_MAX_DELAY: Duration = 6.hours
+
+    /**
+     * After this many attempts a row that still gets a server error of its own is refused (FAILED,
+     * with its dependents), shown under Mer → Diagnostik and kept for "Exportera ändringar", but
+     * only in a drain where another write got through: while the server fails everything, nothing
+     * is refused.
+     */
+    const val OUTBOX_SERVER_ERROR_ATTEMPTS: Int = 6
+
+    /** A drain stops after this many rows with server errors of their own: the server looks broken, not the rows. */
+    const val OUTBOX_SERVER_ERRORS_PER_DRAIN: Int = 2
+
     /** Disk cache for recipe images, sized for the recipes kept offline. */
     const val IMAGE_DISK_CACHE_BYTES: Long = 250L * 1024 * 1024
 
