@@ -296,7 +296,14 @@ class RecipeDetailViewModel @AssistedInject constructor(
         }
         val pan = recipe?.let { panState(it, choices.pan, style) }
         val display = recipe?.let {
-            RecipeDisplay.build(it, servings?.current ?: 0.0, sources.preferences, style, extraFactor = PanScaling.factor(it, choices.pan))
+            RecipeDisplay.build(
+                it,
+                servings?.current ?: 0.0,
+                sources.preferences,
+                style,
+                extraFactor = PanScaling.factor(it, choices.pan),
+                amountsInSteps = true,
+            )
         }
         val showOverview = recipe?.showIngredientOverview ?: true
         val steps = display?.toSteps(showOverview, sources.preferences).orEmpty()
@@ -389,6 +396,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
                 stepRecipe = step.stepRecipe,
                 hasBrokenTemplate = step.hasBrokenTemplate,
                 buildsOn = step.buildsOn,
+                shownInstruction = step.shownInstruction,
             )
         }
 

@@ -162,4 +162,15 @@ class IngredientMentionsTest {
         assertEquals(true, "berry" in matcher.lemmas("berries", verbs = false))
         assertEquals(false, "gla" in matcher.lemmas("glass", verbs = false))
     }
+
+    @Test
+    fun namedRangesAreTheWordsInTheShownText() {
+        val matcher = IngredientMentions()
+        val names = listOf("gul lök", "smör").map { matcher.names(food = it, pluralName = null, note = "") }
+        val text = "Fräs den gula löken i smöret, sedan mer smör."
+        val ranges = matcher.namedRanges(text, names)
+        assertEquals(listOf("gula löken"), ranges.getValue(0).map { text.substring(it) })
+        assertEquals(listOf("smöret", "smör"), ranges.getValue(1).map { text.substring(it) })
+        assertEquals(matcher.mentioned(text, names), ranges.keys)
+    }
 }

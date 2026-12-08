@@ -59,9 +59,23 @@ internal class IngredientMentions {
      * The indices of [ingredients] that [text] names (a null entry is a heading or an empty line,
      * never named). Every ingredient is weighed against the others for each word ([Strength]).
      */
-    fun mentioned(text: String, ingredients: List<Names?>): Set<Int> {
-        val tokens = words(withoutTemplates(text))
-        if (tokens.isEmpty()) return emptySet()
+    fun mentioned(text: String, ingredients: List<Names?>): Set<Int> = named(words(withoutTemplates(text)), ingredients).keys
+
+    /**
+     * Where [text] names each of [ingredients] ("Mängden i steget", [StepAmounts]): for every
+     * ingredient it names, the character ranges of the words that do, in reading order, weighed
+     * like [mentioned]. [text] is taken as it is shown (templates already rendered).
+     */
+    fun namedRanges(text: String, ingredients: List<Names?>): Map<Int, List<IntRange>> {
+        val tokens = Letters.findAll(text).flatMap { match -> words(match.value).map { it to match.range } }.toList()
+        return named(tokens.map { it.first }, ingredients).mapValues { (_, positions) ->
+            positions.map { tokens[it.first].second.first..tokens[it.last].second.last }
+        }
+    }
+
+    /** For each ingredient [tokens] names, the token positions of the words that name it most surely, in order. */
+    private fun named(tokens: List<String>, ingredients: List<Names?>): Map<Int, List<IntRange>> {
+        if (tokens.isEmpty()) return emptyMap()
         val hits = ingredients.map { names -> if (names == null) emptyList() else hits(tokens, names) }
         val best = arrayOfNulls<Strength>(tokens.size)
         for (hit in hits.flatten()) {
@@ -70,9 +84,12 @@ internal class IngredientMentions {
                 if (current == null || hit.strength > current) best[position] = hit.strength
             }
         }
-        return hits.indices.filterTo(LinkedHashSet()) { index ->
-            hits[index].any { hit -> hit.positions.all { best[it] == hit.strength } }
+        val named = LinkedHashMap<Int, List<IntRange>>()
+        hits.forEachIndexed { index, found ->
+            val won = found.filter { hit -> hit.positions.all { best[it] == hit.strength } }.map { it.positions }
+            if (won.isNotEmpty()) named[index] = won.distinct().sortedWith(compareBy({ it.first }, { -it.last }))
         }
+        return named
     }
 
     private class Hit(val positions: IntRange, val strength: Strength)
@@ -324,5 +341,6 @@ internal class IngredientMentions {
         private const val ASCII = 128
         private val MARK: Int = Character.NON_SPACING_MARK.toInt()
         private val NotLetter = Regex("""[^\p{L}]+""")
+        private val Letters = Regex("""\p{L}+""")
     }
 }
