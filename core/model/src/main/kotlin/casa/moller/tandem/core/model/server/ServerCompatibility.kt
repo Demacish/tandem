@@ -59,3 +59,13 @@ enum class WritePolicy {
     /** Outside the supported range: the app offers no writes at all. */
     DISABLED,
 }
+
+/**
+ * Utkorg (underhåll 2026-12): the policy once the user's "Send anyway" (safe mode, plan 3.6 point
+ * 4) is taken into account. Only [WritePolicy.QUEUE_PAUSED] becomes [WritePolicy.SEND], and only
+ * when the choice was made for exactly [serverVersion] (`ServerAccount.sendAnywayVersion`): a
+ * new version, even a newer one in the same line, pauses again until the user chooses anew.
+ * [WritePolicy.DISABLED] (too old, or beyond the supported range) never sends.
+ */
+fun WritePolicy.withSendAnyway(serverVersion: String?, sendAnywayVersion: String?): WritePolicy =
+    if (this == WritePolicy.QUEUE_PAUSED && serverVersion != null && sendAnywayVersion == serverVersion) WritePolicy.SEND else this

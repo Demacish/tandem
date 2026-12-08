@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import casa.moller.tandem.core.testing.accessibility.assertAccessible
 import casa.moller.tandem.core.ui.sample.DemoSample
@@ -23,6 +27,7 @@ import casa.moller.tandem.core.ui.sample.ServerTooOldSample
 import casa.moller.tandem.core.ui.sample.StatusBannersSample
 import casa.moller.tandem.core.ui.sample.StepCardSample
 import casa.moller.tandem.core.ui.sample.UiSampleSurface
+import casa.moller.tandem.core.ui.status.SendAnywayState
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityViewCheckException
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -69,6 +74,21 @@ class CoreUiAccessibilityTest(private val theme: String) {
 
     @Test
     fun safeModeInfo() = check(fillScreen = true) { SafeModeInfoSample() }
+
+    /** Utkorg (underhåll 2026-12): "Send anyway" chosen, not available, and its confirmation. */
+    @Test
+    fun safeModeInfoSending() = check(fillScreen = true) { SafeModeInfoSample(SendAnywayState.ON) }
+
+    @Test
+    fun safeModeInfoUnavailable() = check(fillScreen = true) { SafeModeInfoSample(SendAnywayState.UNAVAILABLE) }
+
+    @Test
+    fun sendAnywayDialog() {
+        composeRule.setContent { UiSampleSurface(darkTheme = theme == DARK, fillScreen = true) { SafeModeInfoSample() } }
+        composeRule.onNodeWithText("Send anyway…").performScrollTo().performClick()
+        composeRule.onNode(isDialog()).assertExists()
+        composeRule.assertAccessible()
+    }
 
     @Test
     fun emptyState() = check { EmptyStateSample() }

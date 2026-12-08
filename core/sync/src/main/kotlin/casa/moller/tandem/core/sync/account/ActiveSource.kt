@@ -3,6 +3,7 @@ package casa.moller.tandem.core.sync.account
 import casa.moller.tandem.core.database.DatabaseKind
 import casa.moller.tandem.core.model.account.ServerAccount
 import casa.moller.tandem.core.model.server.WritePolicy
+import casa.moller.tandem.core.model.server.withSendAnyway
 import casa.moller.tandem.core.network.api.TandoorApi
 import casa.moller.tandem.core.network.capabilities.TandoorVersionTable
 import casa.moller.tandem.core.network.http.TokenProvider
@@ -54,10 +55,16 @@ internal sealed interface ActiveSource {
 
         /**
          * What happens to queued changes (plan 3.6): tested versions send, untested ones in the
-         * supported range wait (safe mode), anything outside the range never sends.
+         * supported range wait (safe mode), anything outside the range never sends. Utkorg
+         * (underhåll 2026-12): an untested version sends after all when the user chose "Send anyway"
+         * for exactly that version ([withSendAnyway]); never outside the supported range.
          */
         val writePolicy: WritePolicy
-            get() = TandoorVersionTable.assess(account.serverVersion).writePolicy
+            get() {
+                val assessment = TandoorVersionTable.assess(account.serverVersion)
+                if (!assessment.allowsSendAnyway) return assessment.writePolicy
+                return assessment.writePolicy.withSendAnyway(account.serverVersion, account.sendAnywayVersion)
+            }
     }
 }
 

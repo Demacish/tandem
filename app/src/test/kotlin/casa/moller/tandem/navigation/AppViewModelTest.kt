@@ -390,6 +390,8 @@ class AppViewModelTest {
         var clearResult: Outcome<Unit> = Outcome.Success(Unit)
 
         override suspend fun clearAppData(): Outcome<Unit> = clearResult
+
+        override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> = Outcome.Success(Unit)
     }
 
     private companion object {

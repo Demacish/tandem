@@ -107,6 +107,14 @@ class ShellAccessibilityTest {
     @Test
     fun safeModeInfo() = check(safeMode, ShellTab.TODAY, SafeModeInfoKey)
 
+    /** Utkorg (underhåll 2026-12): "Send anyway" offered, and the banner and "More" once it is chosen. */
+    @Test
+    fun safeModeInfoOffersSendAnyway() =
+        check(CONNECTED_STATE.copy(mode = UNTESTED_IN_RANGE.toShellMode()), ShellTab.TODAY, SafeModeInfoKey)
+
+    @Test
+    fun sendingAnywayDark() = check(SENDING_ANYWAY_STATE, ShellTab.MORE, darkTheme = true)
+
     @Test
     fun logoutDialog() {
         set(CONNECTED_STATE, ShellTab.MORE)

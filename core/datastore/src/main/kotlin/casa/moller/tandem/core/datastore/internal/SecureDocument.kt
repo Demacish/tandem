@@ -27,6 +27,9 @@ internal data class SecureDocument(val schemaVersion: Int = CURRENT_SCHEMA_VERSI
  * [tokenOrigin] is the [TokenOrigin] name. Documents written before the field existed, and
  * unknown values, read as [TokenOrigin.PASTED]: the app then never deletes that token on the
  * server by mistake (only the user's own action in Tandoor does).
+ *
+ * [sendAnywayVersion] (utkorg, underhåll 2026-12): `ServerAccount.sendAnywayVersion`; documents
+ * written before the field existed read as null (safe mode stays as it was).
  */
 @Serializable
 internal data class StoredAccount(
@@ -43,6 +46,7 @@ internal data class StoredAccount(
     val addedAt: String,
     val token: String,
     val tokenOrigin: String? = null,
+    val sendAnywayVersion: String? = null,
 ) {
     /** @throws IllegalArgumentException if a stored date is malformed. */
     fun toModel(): ServerAccount = ServerAccount(
@@ -58,6 +62,7 @@ internal data class StoredAccount(
         serverVersion = serverVersion,
         addedAt = Instant.parse(addedAt),
         tokenOrigin = TokenOrigin.entries.firstOrNull { it.name == tokenOrigin } ?: TokenOrigin.PASTED,
+        sendAnywayVersion = sendAnywayVersion,
     )
 
     override fun toString(): String = "StoredAccount(id=$id, baseUrl=$baseUrl, userId=$userId, token=<redacted>)"
@@ -77,6 +82,7 @@ internal data class StoredAccount(
             addedAt = account.addedAt.toString(),
             token = token,
             tokenOrigin = account.tokenOrigin.name,
+            sendAnywayVersion = account.sendAnywayVersion,
         )
     }
 }

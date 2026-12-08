@@ -43,7 +43,9 @@ import casa.moller.tandem.core.model.server.ServerCompatibility
 import casa.moller.tandem.core.ui.navigation.FullScreenDestination
 import casa.moller.tandem.core.ui.status.LoginExpiredBanner
 import casa.moller.tandem.core.ui.status.SafeModeBanner
+import casa.moller.tandem.core.ui.status.SendAnywayState
 import casa.moller.tandem.core.ui.status.ServerTooOldNotice
+import casa.moller.tandem.feature.shell.AccountSummary
 import casa.moller.tandem.feature.shell.R
 import casa.moller.tandem.feature.shell.ShellMode
 import casa.moller.tandem.feature.shell.ShellUiState
@@ -53,12 +55,27 @@ import casa.moller.tandem.feature.shell.navigation.ShellTab
 
 /** The server status the shell shows around the tab content (feature #2, plan 3.6). */
 internal sealed interface ServerNotice {
-    /** Untested version: the non-blocking safe mode banner. */
-    data class SafeMode(val version: String?, val compatibility: ServerCompatibility) : ServerNotice
+    /**
+     * Untested version: the non-blocking safe mode banner. Utkorg (underhåll 2026-12): [sendAnyway]
+     * is what the explanation offers, and the banner says when changes are sent anyway.
+     */
+    data class SafeMode(
+        val version: String?,
+        val compatibility: ServerCompatibility,
+        val sendAnyway: SendAnywayState = SendAnywayState.UNAVAILABLE,
+    ) : ServerNotice
 
     /** Older than Tandem supports: the blocking notice instead of the tabs' content. */
     data class TooOld(val version: String?) : ServerNotice
 }
+
+/** Utkorg (underhåll 2026-12): what the safe mode explanation offers for "Send anyway". */
+private val AccountSummary.sendAnyway: SendAnywayState
+    get() = when {
+        sendsAnyway -> SendAnywayState.ON
+        canSendAnyway -> SendAnywayState.OFF
+        else -> SendAnywayState.UNAVAILABLE
+    }
 
 /** The notice for the logged-in server, null when it is supported (and always in demo mode). */
 internal val ShellUiState.serverNotice: ServerNotice?
@@ -66,7 +83,7 @@ internal val ShellUiState.serverNotice: ServerNotice?
         val account = (mode as? ShellMode.Connected)?.account ?: return null
         return when {
             account.compatibility == ServerCompatibility.TOO_OLD -> ServerNotice.TooOld(account.serverVersion)
-            account.compatibility.isSafeMode -> ServerNotice.SafeMode(account.serverVersion, account.compatibility)
+            account.compatibility.isSafeMode -> ServerNotice.SafeMode(account.serverVersion, account.compatibility, account.sendAnyway)
             else -> null
         }
     }
@@ -127,6 +144,7 @@ internal fun ServerStatusFrame(
                 compatibility = notice.compatibility,
                 onClick = onOpenSafeModeInfo,
                 windowInsets = if (belowTop || updatedTo != null) WindowInsets(0) else bannerInsets,
+                sendingAnyway = notice.sendAnyway == SendAnywayState.ON,
             )
         }
         Box(

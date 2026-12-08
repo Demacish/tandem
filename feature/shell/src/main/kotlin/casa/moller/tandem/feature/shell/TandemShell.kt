@@ -56,6 +56,7 @@ import casa.moller.tandem.core.ui.navigation.AppChrome
 import casa.moller.tandem.core.ui.navigation.FullScreenDestination
 import casa.moller.tandem.core.ui.navigation.LocalAppChrome
 import casa.moller.tandem.core.ui.status.SafeModeInfoScreen
+import casa.moller.tandem.core.ui.status.SendAnywayState
 import casa.moller.tandem.core.ui.status.TANDEM_RELEASES_URL
 import casa.moller.tandem.feature.cook.navigation.CookKey
 import casa.moller.tandem.feature.cook.navigation.KitchenKey
@@ -866,6 +867,9 @@ internal fun ShellScaffold(
                     compatibility = notice?.compatibility ?: ServerCompatibility.UNTESTED_NEWER,
                     onBack = { navigation.goBack() },
                     onOpenReleases = { openOnWeb(TANDEM_RELEASES_URL) },
+                    // Utkorg (underhåll 2026-12): "Send anyway" for this account and version.
+                    sendAnyway = notice?.sendAnyway ?: SendAnywayState.UNAVAILABLE,
+                    onSendAnywayChange = actions::setSendAnyway,
                 )
             }
         }

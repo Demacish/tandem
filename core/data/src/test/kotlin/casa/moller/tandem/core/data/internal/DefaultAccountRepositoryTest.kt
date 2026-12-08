@@ -16,6 +16,7 @@ import casa.moller.tandem.core.model.error.UnauthorizedSource
 import casa.moller.tandem.core.model.error.errorOrNull
 import casa.moller.tandem.core.model.error.getOrNull
 import casa.moller.tandem.core.model.server.ServerCompatibility
+import casa.moller.tandem.core.model.server.WritePolicy
 import casa.moller.tandem.core.model.settings.AppSettings
 import casa.moller.tandem.core.model.settings.RecoveryReason
 import casa.moller.tandem.core.model.settings.StorageHealth
@@ -622,6 +623,70 @@ class DefaultAccountRepositoryTest {
         remote.probeResult = Outcome.Failure(TandemError.UnknownHost)
         assertEquals(TandemError.UnknownHost, repository.refreshServerInfo().errorOrNull())
         assertEquals("2.6.13", (repository.session.first() as Session.LoggedIn).serverVersion)
+    }
+
+    /** Utkorg (underhåll 2026-12): "Send anyway" holds for the account and the version it was chosen for. */
+    @Test
+    fun sendAnywayHoldsForItsVersionAndEndsWithTheNext() = runTest {
+        repository.login(SERVER, "anna", "secret")
+        remote.probeResult = Outcome.Success(SERVER.copy(version = "2.7.10"))
+        repository.refreshServerInfo()
+        val paused = repository.session.first() as Session.LoggedIn
+        assertEquals(WritePolicy.QUEUE_PAUSED, paused.writePolicy)
+        assertTrue(paused.canSendAnyway)
+        assertFalse(paused.sendsAnyway)
+
+        assertEquals(Outcome.Success(Unit), repository.setSendAnyway(true))
+        val sending = repository.session.first() as Session.LoggedIn
+        assertTrue(sending.sendsAnyway)
+        assertEquals("2.7.10", sending.account.sendAnywayVersion)
+
+        // Logging in again to the same account and version keeps the choice.
+        remote.loginResult = Outcome.Success(credentials(token = "tda_device_token_0002", tokenId = 43, serverVersion = "2.7.10"))
+        repository.login(SERVER, "anna", "secret")
+        assertTrue((repository.session.first() as Session.LoggedIn).sendsAnyway)
+
+        // A new version, even in the same line, is untested again: the choice is gone.
+        remote.probeResult = Outcome.Success(SERVER.copy(version = "2.7.11"))
+        repository.refreshServerInfo()
+        val updated = repository.session.first() as Session.LoggedIn
+        assertFalse(updated.sendsAnyway)
+        assertNull(updated.account.sendAnywayVersion)
+
+        // Chosen again, then switched off.
+        assertEquals(Outcome.Success(Unit), repository.setSendAnyway(true))
+        assertTrue((repository.session.first() as Session.LoggedIn).sendsAnyway)
+        assertEquals(Outcome.Success(Unit), repository.setSendAnyway(false))
+        val off = repository.session.first() as Session.LoggedIn
+        assertFalse(off.sendsAnyway)
+        assertNull(off.account.sendAnywayVersion)
+    }
+
+    @Test
+    fun sendAnywayIsNeverForATestedOrDisabledVersion() = runTest {
+        assertEquals(DataProblem.NO_ACCOUNT, repository.setSendAnyway(true).errorOrNull()?.dataProblem())
+        repository.login(SERVER, "anna", "secret")
+        assertEquals("tested", DataProblem.SEND_ANYWAY_NOT_ALLOWED, repository.setSendAnyway(true).errorOrNull()?.dataProblem())
+
+        remote.probeResult = Outcome.Success(SERVER.copy(version = "2.8.0"))
+        repository.refreshServerInfo()
+        val disabled = repository.session.first() as Session.LoggedIn
+        assertEquals(WritePolicy.DISABLED, disabled.writePolicy)
+        assertFalse(disabled.canSendAnyway)
+        val refused = repository.setSendAnyway(true).errorOrNull()?.dataProblem()
+        assertEquals("beyond the supported range", DataProblem.SEND_ANYWAY_NOT_ALLOWED, refused)
+        val after = repository.session.first() as Session.LoggedIn
+        assertFalse(after.sendsAnyway)
+        assertNull(after.account.sendAnywayVersion)
+
+        // Older than the supported range: safe mode too, but writes stay off.
+        remote.probeResult = Outcome.Success(SERVER.copy(version = "2.5.3"))
+        repository.refreshServerInfo()
+        val older = repository.session.first() as Session.LoggedIn
+        assertEquals(WritePolicy.QUEUE_PAUSED, older.writePolicy)
+        assertFalse(older.canSendAnyway)
+        val olderRefused = repository.setSendAnyway(true).errorOrNull()?.dataProblem()
+        assertEquals("older than the supported range", DataProblem.SEND_ANYWAY_NOT_ALLOWED, olderRefused)
     }
 
     @Test

@@ -13,9 +13,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -47,6 +49,7 @@ import casa.moller.tandem.feature.shell.navigation.LicensesKey
 import casa.moller.tandem.feature.shell.navigation.MoreKey
 import casa.moller.tandem.feature.shell.navigation.PermissionsKey
 import casa.moller.tandem.feature.shell.navigation.RecipesKey
+import casa.moller.tandem.feature.shell.navigation.SafeModeInfoKey
 import casa.moller.tandem.feature.shell.navigation.ShellNavigationState
 import casa.moller.tandem.feature.shell.navigation.ShellTab
 import casa.moller.tandem.feature.shell.navigation.ShoppingKey
@@ -436,5 +439,40 @@ class ShellScaffoldTest {
         setShell(state = CONNECTED_STATE.copy(mode = untested.toShellMode(), serverUpdatedTo = "2.7.0"))
         composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_headline_newer, "2.7.0")).assertExists()
         composeRule.onNodeWithText(string(R.string.shell_server_updated_title, "2.7.0")).assertDoesNotExist()
+    }
+
+    // --- Utkorg (underhåll 2026-12): "Send anyway" on the safe mode explanation ---
+
+    @Test
+    fun sendAnywayIsConfirmedOnTheSafeModeExplanation() {
+        val offered = CONNECTED_STATE.copy(mode = UNTESTED_IN_RANGE.toShellMode())
+        setShell(state = offered, navigation = navigationAt(ShellTab.TODAY, SafeModeInfoKey))
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_send_anyway_button)).performScrollTo().performClick()
+        assertEquals("nothing before the confirmation", emptyList<Boolean>(), actions.sendAnywayChoices)
+        composeRule.onNode(hasText(string(UiR.string.ui_safe_mode_send_anyway_confirm)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf(true), actions.sendAnywayChoices)
+    }
+
+    @Test
+    fun theBannerSaysWhenChangesAreSentAnyway() {
+        setShell(state = SENDING_ANYWAY_STATE)
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_banner_body_sending)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_banner_body)).assertDoesNotExist()
+    }
+
+    @Test
+    fun backToSafeModeFromTheExplanation() {
+        setShell(state = SENDING_ANYWAY_STATE, navigation = navigationAt(ShellTab.TODAY, SafeModeInfoKey))
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_sending_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_sending_stop)).performScrollTo().performClick()
+        assertEquals(listOf(false), actions.sendAnywayChoices)
+    }
+
+    @Test
+    fun noSendAnywayBeyondTheSupportedRange() {
+        val tooNew = LOGGED_IN.copy(serverVersion = "2.8.0", compatibility = ServerCompatibility.UNTESTED_NEWER)
+        setShell(state = CONNECTED_STATE.copy(mode = tooNew.toShellMode()), navigation = navigationAt(ShellTab.TODAY, SafeModeInfoKey))
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_send_anyway_unavailable_title)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(UiR.string.ui_safe_mode_send_anyway_button)).assertDoesNotExist()
     }
 }

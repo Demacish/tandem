@@ -77,6 +77,13 @@ interface ShellActions {
      * changes as JSON for the share sheet ([ShellViewModel.pendingExports]), before they are deleted.
      */
     fun exportPendingChanges()
+
+    /**
+     * Utkorg (underhåll 2026-12): "Send anyway" in safe mode for the shown account and its server
+     * version ([enabled] after the confirmation), or back to safe mode. Turning it on starts a sync,
+     * so the waiting changes go out at once.
+     */
+    fun setSendAnyway(enabled: Boolean)
 }
 
 /**
@@ -310,6 +317,16 @@ class ShellViewModel internal constructor(
             when (val export = accounts.exportPendingChanges(account.id)) {
                 is Outcome.Success -> exports.send(export.value)
                 is Outcome.Failure -> messages.post(ShellMessage.EXPORT_FAILED)
+            }
+        }
+    }
+
+    override fun setSendAnyway(enabled: Boolean) {
+        if (session.value !is Session.LoggedIn) return
+        viewModelScope.launch {
+            when (sessionRepository.setSendAnyway(enabled)) {
+                is Outcome.Success -> if (enabled) syncRepository.requestSync(SyncReason.USER_REFRESH)
+                is Outcome.Failure -> messages.post(ShellMessage.SEND_ANYWAY_FAILED)
             }
         }
     }
