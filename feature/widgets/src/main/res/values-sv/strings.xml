@@ -15,6 +15,20 @@
     <string name="widget_tonight_description">Dagens planerade måltider. Tryck på en måltid för att börja laga den.</string>
     <string name="widget_tonight_title">I dag</string>
     <string name="widget_tonight_empty">Inget planerat i dag. Tryck för att planera.</string>
+    <!-- "Veckans matsedel": matsedelns kommande sju dagar (WeekWidget). -->
+    <string name="widget_week_label">Tandem: veckans matsedel</string>
+    <string name="widget_week_description">Matsedeln för de kommande sju dagarna. Tryck på en måltid för att öppna receptet.</string>
+    <string name="widget_week_title">Veckans matsedel</string>
+    <string name="widget_week_today">I dag</string>
+    <string name="widget_week_tomorrow">I morgon</string>
+    <string name="widget_week_nothing">Inget planerat</string>
+    <string name="widget_week_empty">Inget planerat de kommande sju dagarna. Tryck för att planera.</string>
+    <!-- Förhandsvisningen i widgetväljaren (layout/widget_week_preview.xml): en exempelvecka. -->
+    <string name="widget_week_preview_dinner">Middag</string>
+    <string name="widget_week_preview_lunch">Lunch</string>
+    <string name="widget_week_preview_pasta">Krämig svamppasta</string>
+    <string name="widget_week_preview_soup">Linssoppa</string>
+    <string name="widget_week_preview_fish">Fiskgratäng</string>
     <string name="widget_sign_in">Öppna Tandem och logga in.</string>
     <!-- The launcher shortcuts (AppShortcuts). -->
     <string name="shortcut_add_item">Ny vara</string>

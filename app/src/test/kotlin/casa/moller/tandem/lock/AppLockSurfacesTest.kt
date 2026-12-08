@@ -80,6 +80,7 @@ class AppLockSurfacesTest {
             "casa.moller.tandem.core.timer.alarm.TimerSystemEventReceiver",
             "casa.moller.tandem.feature.widgets.ShoppingListWidgetReceiver",
             "casa.moller.tandem.feature.widgets.TonightWidgetReceiver",
+            "casa.moller.tandem.feature.widgets.WeekWidgetReceiver",
             "casa.moller.tandem.feature.widgets.ShoppingTileService",
             "casa.moller.tandem.core.watch.PhoneWearListenerService",
             "casa.moller.tandem.core.sync.storereminder.StoreGeofenceReceiver",

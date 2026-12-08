@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  * application, after Hilt. A redraw of a widget nobody placed is a no-op; a failure (the
  * launcher is gone) is ignored: the next change tries again.
  *
- * "I dag" is also redrawn at every process start (its first value is NOT dropped): "today" only
+ * "I dag" and "Veckans matsedel" are also redrawn at every process start (their first value is NOT dropped): "today" only
  * moves while something collects, so the first value of a new process can be a new day. A phone
  * where no process starts gets [MidnightRedraw] just after midnight. An update lands in a running
  * session through the widgets' own collection; here it only starts a session when none runs.
@@ -49,6 +49,10 @@ class WidgetUpdater @Inject constructor(
         }
         scope.launch {
             data.tonight.debounce(DEBOUNCE_MILLIS).collect { runCatching { TonightWidget().updateAll(context) } }
+        }
+        // "Veckans matsedel", like "I dag": also at every process start, and when the plan syncs.
+        scope.launch {
+            data.week.debounce(DEBOUNCE_MILLIS).collect { runCatching { WeekWidget().updateAll(context) } }
         }
         // Plan 8.7: the launcher shortcuts, in the current language, at every start and when the
         // cook log changes; the recipes go when the account goes.

@@ -28,8 +28,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tonight_info" />
         </receiver>
+        <receiver
+            android:name=".WeekWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
 
-        <!-- The "I dag" widget turns to the new day: only the app's own inexact alarm sends this. -->
+        <!-- "I dag" and "Veckans matsedel" turn to the new day: only the app's own inexact alarm sends this. -->
         <receiver
             android:name=".MidnightRedrawReceiver"
             android:exported="false" />
