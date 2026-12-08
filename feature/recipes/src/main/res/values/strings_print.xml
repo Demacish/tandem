@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Print or save the recipe as a PDF (the recipe's menu, the system's print dialog). -->
+<resources>
+    <string name="recipe_detail_action_print">Print or save as PDF</string>
+    <string name="recipe_detail_action_print_description">Print %1$s or save it as a PDF</string>
+    <string name="recipe_print_step_recipe">See the recipe %1$s</string>
+    <string name="recipe_print_step_recipe_unnamed">This step uses another recipe</string>
+    <string name="recipe_print_failed">Couldn\'t open printing.</string>
+</resources>

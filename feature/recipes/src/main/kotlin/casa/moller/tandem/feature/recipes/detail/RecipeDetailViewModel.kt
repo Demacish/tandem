@@ -182,7 +182,14 @@ class RecipeDetailViewModel @AssistedInject constructor(
             is RecipeDetailAction.SetNumberStyle -> numberStyle.value = action.style
             RecipeDetailAction.ShareLink -> shareLink()
             is RecipeDetailAction.ShareText -> share(action.text)
+            is RecipeDetailAction.Print -> print(action.labels)
         }
+    }
+
+    /** What the screen shows now, to the route's print dialog; nothing before the recipe's detail is stored. */
+    private fun print(labels: RecipePrintLabels) {
+        val state = uiState.value
+        if (state.hasDetail && !state.isDeleted) effectChannel.trySend(RecipeDetailEffect.Print(state, labels))
     }
 
     private fun share(text: String) {

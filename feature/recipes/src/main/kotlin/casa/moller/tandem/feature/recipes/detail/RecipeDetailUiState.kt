@@ -217,6 +217,9 @@ sealed interface RecipeDetailAction {
 
     /** "Dela som text": [text] as the screen wrote it ([RecipeShareText]), through the system's share sheet. */
     data class ShareText(val text: String) : RecipeDetailAction
+
+    /** "Skriv ut eller spara som PDF": the recipe as shown, with the words of the screen's language ([RecipePrintDocument]). */
+    data class Print(val labels: RecipePrintLabels) : RecipeDetailAction
 }
 
 /** One-off events of the detail screen. */
@@ -226,6 +229,9 @@ sealed interface RecipeDetailEffect {
 
     /** Open the system's share sheet with [text]; [subject] is the recipe's name. */
     data class Share(val subject: String, val text: String) : RecipeDetailEffect
+
+    /** Print [state] as it was on the screen ([RecipePrintDocument]), through the system's print dialog. */
+    data class Print(val state: RecipeDetailUiState, val labels: RecipePrintLabels) : RecipeDetailEffect
 }
 
 /** Fas 3 (näringsvärden): one nutrition value per serving, its amount already formatted in the user's number style. */

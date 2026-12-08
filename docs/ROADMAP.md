@@ -168,8 +168,11 @@ Inte byggt (ägarens beslut efter köksprovet):
 - Två recept sida vid sida i kokläget på en riktigt bred skärm (Fas 5 har flikar på alla bredder).
 
 ## Efter 0.10.0
+
 - ✅ Inköpslistan per recept: ett kort per recept eller måltid med dag och portioner, samma vara
   slås inte ihop mellan recept, valet sparas per konto (forslag/inkop-per-recept, ej släppt).
+- ✅ Skriv ut eller spara ett recept som PDF från receptets meny, med portionerna, enheterna och
+  formen som visas (forslag/skriv-ut, ej släppt).
 
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.

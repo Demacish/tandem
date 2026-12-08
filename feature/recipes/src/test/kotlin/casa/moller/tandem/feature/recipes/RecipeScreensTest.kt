@@ -28,10 +28,16 @@ import casa.moller.tandem.core.model.recipe.RecipeQuery
 import casa.moller.tandem.core.testing.data.SampleRecipes
 import casa.moller.tandem.core.ui.R as UiR
 import casa.moller.tandem.feature.recipes.detail.RECIPE_TABLE_TAG
+import casa.moller.tandem.feature.recipes.detail.RecipeDetailAction
+import casa.moller.tandem.feature.recipes.detail.RecipeDetailScreen
+import casa.moller.tandem.feature.recipes.detail.RecipeDetailUiState
+import casa.moller.tandem.feature.recipes.detail.RecipeHeader
+import casa.moller.tandem.feature.recipes.detail.ServingsState
 import casa.moller.tandem.feature.recipes.list.RecipeListAction
 import casa.moller.tandem.feature.recipes.list.RecipeListScreen
 import casa.moller.tandem.feature.recipes.list.RecipeListUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -138,6 +144,41 @@ class RecipeScreensTest {
         composeRule.waitForIdle()
         composeRule.onAllNodes(hasContentDescription(link)).assertCountEquals(0)
         composeRule.onNodeWithContentDescription(text).assertIsDisplayed()
+    }
+
+    /** "Skriv ut eller spara som PDF": named for TalkBack; it hands the page the screen's own words. */
+    @Test
+    fun theDetailMenuPrintsTheRecipeAsShown() {
+        val actions = mutableListOf<RecipeDetailAction>()
+        val state = RecipeDetailUiState(
+            recipeId = 1,
+            loading = false,
+            header = RecipeHeader(name = "Pannkakor", workingMinutes = 20, waitingMinutes = 10),
+            hasDetail = true,
+            servings = ServingsState(current = 4.0, original = 4, text = "", amountText = "4"),
+        )
+        composeRule.setContent {
+            TestFrame { RecipeDetailScreen(state = state, onAction = { actions += it }, onBack = {}, onOpenUrl = {}, onOpenRecipe = {}) }
+        }
+
+        composeRule.onNodeWithContentDescription(string(R.string.recipe_detail_action_more)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.recipe_detail_action_print_description, "Pannkakor"))
+            .assertIsDisplayed()
+            .performClick()
+
+        val labels = actions.filterIsInstance<RecipeDetailAction.Print>().single().labels
+        assertEquals(string(R.string.recipe_detail_share_servings, "4"), labels.servings)
+        assertEquals(string(R.string.recipe_detail_ingredients), labels.ingredients)
+        assertEquals(string(R.string.recipe_detail_steps), labels.steps)
+        assertEquals(
+            listOf(
+                string(R.string.recipe_detail_working_time, "20 min"),
+                string(R.string.recipe_detail_waiting_time, "10 min"),
+                string(R.string.recipe_detail_total_time, "30 min"),
+            ),
+            labels.times,
+        )
+        assertNull(labels.pan)
     }
 
     @Test
