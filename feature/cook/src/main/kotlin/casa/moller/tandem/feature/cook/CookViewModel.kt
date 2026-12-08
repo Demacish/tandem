@@ -487,7 +487,7 @@ class CookViewModel @AssistedInject constructor(
         locale: LocaleInfo,
         panFactor: Double,
     ): List<CookStep> {
-        val display = RecipeDisplay.build(recipe, servings, preferences, locale.style, extraFactor = panFactor)
+        val display = RecipeDisplay.build(recipe, servings, preferences, locale.style, extraFactor = panFactor, amountsInSteps = true)
         if (display.steps.isEmpty()) {
             // A recipe without steps still gets one page with all its ingredients, then "Klart!".
             return listOf(
@@ -499,7 +499,7 @@ class CookViewModel @AssistedInject constructor(
                 index = index,
                 number = step.number,
                 name = step.name,
-                instruction = step.instruction,
+                instruction = step.shownInstruction,
                 ingredients = step.ingredients,
                 suggestions = timerSuggestions(step.instruction, step.timeMinutes, locale.languageTag),
                 hasBrokenTemplate = step.hasBrokenTemplate,

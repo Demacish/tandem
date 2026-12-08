@@ -171,6 +171,8 @@ Inte byggt (ägarens beslut efter köksprovet):
 
 - ✅ Fördela ingredienserna på stegen i receptredigeraren: varje ingrediens till första steget som
   nämner den, med förhandsvisning och Ångra (forslag/fordela-ingredienser, ej släppt).
+- ✅ Mängden i steget: stegets text får ingrediensens mängd efter ordet som nämner den, i
+  receptet, tabellen och kokläget (forslag/mangd-i-steg, ej släppt).
 
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.

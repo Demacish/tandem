@@ -353,6 +353,20 @@ class RecipeDetailViewModelTest {
     }
 
     @Test
+    fun theStepsShowTheAmountsOfTheFoodsTheyName() = runTest(mainDispatcher.dispatcher) {
+        val plain = templated.copy(steps = listOf(templated.steps.single().copy(instruction = "Stek löken i smöret.")))
+        repository.details.value = mapOf(plain.id to plain)
+        val viewModel = viewModel(id = plain.id)
+        val step = viewModel.uiState.value.steps.single()
+        assertEquals("Stek löken (1) i smöret (30 g).", step.shownInstruction)
+        assertEquals("the web's text stays for the parity tests", "Stek löken i smöret.", step.instruction)
+
+        viewModel.onAction(RecipeDetailAction.IncreaseServings)
+        runCurrent()
+        assertEquals("Stek löken (1.5) i smöret (45 g).", viewModel.uiState.value.steps.single().shownInstruction)
+    }
+
+    @Test
     fun aBrokenTemplateShowsTheInstructionAsWritten() = runTest(mainDispatcher.dispatcher) {
         val broken = templated.copy(steps = listOf(templated.steps.single().copy(instruction = "Stek {{ scale( }} g smör.")))
         repository.details.value = mapOf(broken.id to broken)

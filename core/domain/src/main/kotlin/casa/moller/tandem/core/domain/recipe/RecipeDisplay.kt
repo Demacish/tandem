@@ -3,6 +3,7 @@ package casa.moller.tandem.core.domain.recipe
 import casa.moller.tandem.core.domain.format.NumberStyle
 import casa.moller.tandem.core.domain.scaling.ServingsScaling
 import casa.moller.tandem.core.model.preferences.UserPreferences
+import casa.moller.tandem.core.model.recipe.Ingredient
 import casa.moller.tandem.core.model.recipe.Recipe
 import casa.moller.tandem.core.model.recipe.StepRecipeRef
 
@@ -46,6 +47,9 @@ data class RecipeDisplayModel(
  * @property imageUrl the step's photo, if any (core:model `Step.imageUrl`).
  * @property buildsOn the earlier steps ([number]s) this step builds on, null for the step before
  *   (core:model `Step.buildsOn`).
+ * @property shownInstruction what the app shows: [instruction] with the ingredients' amounts after
+ *   the words that name them ("Mängden i steget", [StepAmounts]) when [RecipeDisplay.build] was
+ *   asked for them, else [instruction] itself. [instruction] stays the web's text.
  */
 data class StepDisplay(
     val id: Long,
@@ -60,6 +64,7 @@ data class StepDisplay(
     val stepRecipe: StepRecipeRef?,
     val imageUrl: String? = null,
     val buildsOn: List<Int>? = null,
+    val shownInstruction: String = instruction,
 )
 
 /** The one call the recipe UI makes: [build]. */
@@ -72,6 +77,10 @@ object RecipeDisplay {
      *
      * Fas 5 (kok lane, plan §8.1 "Pannstorlek"): [extraFactor] multiplies the servings' factor, the
      * tin's area factor (`PanScaling.factor`); 1.0 (and anything not positive and finite) leaves it.
+     *
+     * "Mängden i steget" ([amountsInSteps], the detail and cook mode): the words of a step that name
+     * an ingredient get its scaled amount after them in [StepDisplay.shownInstruction] ([StepAmounts]).
+     * Off by default; [StepDisplay.instruction] is the web's text either way (the golden tests compare it).
      */
     fun build(
         recipe: Recipe,
@@ -79,12 +88,16 @@ object RecipeDisplay {
         preferences: UserPreferences,
         style: NumberStyle,
         extraFactor: Double = 1.0,
+        amountsInSteps: Boolean = false,
     ): RecipeDisplayModel {
         val tin = extraFactor.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
         val factor = ServingsScaling.factor(recipe, servings) * tin
         val steps = recipe.steps.sortedBy { it.order }
+        val ordered = steps.map { step -> step.ingredients.sortedBy { it.order } }
+        val rows = ordered.map { ingredients -> IngredientDisplay.rows(ingredients, factor, preferences, style) }
+        val amounts = if (amountsInSteps) StepAmounts(amountLines(ordered, rows)) else null
         val stepDisplays = steps.mapIndexed { index, step ->
-            val ingredients = step.ingredients.sortedBy { it.order }
+            val ingredients = ordered[index]
             val rendered = TemplateRenderer.render(step.instruction, ingredients, factor, preferences, style)
             StepDisplay(
                 id = step.id,
@@ -92,13 +105,18 @@ object RecipeDisplay {
                 name = step.name,
                 instruction = rendered.text,
                 hasBrokenTemplate = rendered.hasBrokenTemplate,
-                ingredients = IngredientDisplay.rows(ingredients, factor, preferences, style),
+                ingredients = rows[index],
                 timeMinutes = step.timeMinutes,
                 showAsHeader = step.showAsHeader,
                 showIngredientsTable = step.showIngredientsTable,
                 stepRecipe = step.stepRecipe,
                 imageUrl = step.imageUrl,
                 buildsOn = step.buildsOn,
+                shownInstruction = if (amounts == null || rendered.hasBrokenTemplate) {
+                    rendered.text
+                } else {
+                    amounts.annotate(index, rendered.text)
+                },
             )
         }
         return RecipeDisplayModel(
@@ -109,4 +127,22 @@ object RecipeDisplay {
             steps = stepDisplays,
         )
     }
+
+    /** The lines with a shown amount, for [StepAmounts]: the food's names and "amount unit" as the list writes it. */
+    private fun amountLines(ordered: List<List<Ingredient>>, rows: List<List<IngredientRow>>): List<StepAmounts.Line> =
+        ordered.flatMapIndexed { step, ingredients ->
+            val items = rows[step].filterIsInstance<IngredientRow.Item>().associateBy { it.id }
+            ingredients.mapNotNull { ingredient ->
+                val row = items[ingredient.id]?.takeIf { !ingredient.isHeader && !it.noAmount && it.amount.isNotEmpty() }
+                row?.let {
+                    StepAmounts.Line(
+                        step = step,
+                        food = ingredient.food?.name,
+                        pluralName = ingredient.food?.pluralName,
+                        note = ingredient.note.orEmpty(),
+                        amount = listOf(it.amount, it.unit).filter(String::isNotEmpty).joinToString(" "),
+                    )
+                }
+            }
+        }
 }

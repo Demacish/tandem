@@ -983,7 +983,7 @@ private fun Steps(state: RecipeDetailUiState, onAction: (RecipeDetailAction) -> 
             ) {
                 if (step.instruction.isNotBlank()) {
                     MarkdownText(
-                        markdown = step.instruction,
+                        markdown = step.shownInstruction,
                         modifier = Modifier.widthIn(max = TandemTheme.sizes.maxReadingWidth),
                         spokenText = SpokenFractions,
                     )
