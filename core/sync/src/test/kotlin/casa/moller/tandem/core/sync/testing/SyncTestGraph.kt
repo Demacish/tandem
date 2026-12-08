@@ -39,6 +39,7 @@ import casa.moller.tandem.core.sync.drink.OfflineFirstDrinkRepository
 import casa.moller.tandem.core.sync.drink.PairingKeywords
 import casa.moller.tandem.core.sync.drink.SharedDrinkIndex
 import casa.moller.tandem.core.sync.engine.DetailFetcher
+import casa.moller.tandem.core.sync.engine.OutboxBackoff
 import casa.moller.tandem.core.sync.engine.OutboxSender
 import casa.moller.tandem.core.sync.engine.SyncEngine
 import casa.moller.tandem.core.sync.guard.SyncGuard
@@ -207,17 +208,27 @@ internal class SyncTestGraph(
     // Fas S (drycker lane): the keywords of drinks and pairings, the photo copies (a folder per graph).
     val pairingKeywords = PairingKeywords(databases, caller)
     val drinkImages = TestDrinkImageStore(File(context.cacheDir, "drink-images-$databasePrefix${System.nanoTime()}"))
+
+    // Utkorg (underhåll 2026-12): rows held back after a server error of their own.
+    val outboxBackoff = OutboxBackoff(clock)
     val outbox = OutboxSender(
         databases,
         caller,
         network,
         clock,
         handlers = mapOf(
-            OutboxEntities.SHOPPING_ENTRY to ShoppingEntryOutboxHandler(databases, caller, shoppingReader, droppedChanges, clock),
+            OutboxEntities.SHOPPING_ENTRY to
+                ShoppingEntryOutboxHandler(databases, caller, shoppingReader, droppedChanges, clock, outboxBackoff),
             OutboxEntities.SHOPPING_LIST_RECIPE to
                 ShoppingListRecipeOutboxHandler(databases, caller, shoppingReader, droppedChanges, clock),
             OutboxEntities.FOOD to
-                FoodOutboxHandler(databases, caller, droppedChanges, clock, FoodOnHandBatchSender(databases, caller, pantryChanges)),
+                FoodOutboxHandler(
+                    databases,
+                    caller,
+                    droppedChanges,
+                    clock,
+                    FoodOnHandBatchSender(databases, caller, pantryChanges, outboxBackoff),
+                ),
             OutboxEntities.SUPERMARKET_CATEGORY_RELATION to AisleOrderOutboxHandler(caller, droppedChanges, clock),
             // Phase 2 (böcker lane).
             OutboxEntities.RECIPE_BOOK to RecipeBookOutboxHandler(databases, caller, bookSync),
@@ -239,6 +250,7 @@ internal class SyncTestGraph(
         ),
         roles = roleSync,
         dropped = droppedChanges,
+        backoff = outboxBackoff,
     )
 
     // Phase 2: the role the repositories check (moved up for Fas S: the pantry step's staples use it).

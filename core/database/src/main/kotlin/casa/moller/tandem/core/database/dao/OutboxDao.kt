@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.Flow
  * in the outbox: log rows (`VIEW_LOG`, `COOK_LOG`) wait only for log rows and edits only for edits
  * (0.3.0 review, fix-data: a FAILED "Vill laga" `RECIPE_KEYWORDS` row of a recipe never holds back
  * its "Klart!" or view log, and the reverse). A FAILED log row holds nothing back: log entries are
- * independent of each other, so one rejected "Klart!" never blocks the next.
+ * independent of each other, so one rejected "Klart!" never blocks the next. A row held back
+ * after a server error of its own stays PENDING, so the same rules make its dependents wait
+ * (utkorg, underhåll 2026-12: the sender skips it with [nextReadyRows]).
  */
 @Dao
 abstract class OutboxDao {
@@ -37,6 +39,14 @@ abstract class OutboxDao {
     /** The next row to send for [accountId], or null when nothing is ready. */
     @Query("SELECT * FROM outbox o WHERE o.account_id = :accountId AND o.state = 'PENDING' AND " + READY + " ORDER BY o.id LIMIT 1")
     abstract suspend fun nextReady(accountId: String): OutboxEntity?
+
+    /**
+     * Utkorg (underhåll 2026-12): the first [limit] ready rows for [accountId] in send order, with
+     * the rules of [nextReady]; the sender skips rows held back after a server error of their own
+     * (`OutboxBackoff`) and takes the first of the others.
+     */
+    @Query("SELECT * FROM outbox o WHERE o.account_id = :accountId AND o.state = 'PENDING' AND " + READY + " ORDER BY o.id LIMIT :limit")
+    abstract suspend fun nextReadyRows(accountId: String, limit: Int): List<OutboxEntity>
 
     /** Claims a PENDING row for sending; returns 1 when claimed, 0 when it was not PENDING any more. */
     @Query("UPDATE outbox SET state = 'IN_FLIGHT', attempts = attempts + 1 WHERE id = :id AND state = 'PENDING'")

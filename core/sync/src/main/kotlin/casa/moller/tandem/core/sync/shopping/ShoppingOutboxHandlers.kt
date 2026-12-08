@@ -14,6 +14,7 @@ import casa.moller.tandem.core.network.json.TandoorDates
 import casa.moller.tandem.core.network.paging.Paginator
 import casa.moller.tandem.core.sync.SyncSchedule
 import casa.moller.tandem.core.sync.account.ActiveSource
+import casa.moller.tandem.core.sync.engine.OutboxBackoff
 import casa.moller.tandem.core.sync.engine.OutboxHandler
 import casa.moller.tandem.core.sync.engine.OutboxResult
 import casa.moller.tandem.core.sync.pantry.FoodOnHandBatchSender
@@ -56,6 +57,8 @@ internal class ShoppingEntryOutboxHandler @Inject constructor(
     private val reader: ShoppingReader,
     private val dropped: DroppedChanges,
     private val clock: SyncClock,
+    // Utkorg (underhåll 2026-12): a row held back after a server error of its own never rides along in a batch.
+    private val backoff: OutboxBackoff,
 ) : OutboxHandler {
     override suspend fun send(remote: ActiveSource.Remote, row: OutboxEntity, payload: String): OutboxResult = reader.lock.withLock {
         when (row.op) {
@@ -162,7 +165,11 @@ internal class ShoppingEntryOutboxHandler @Inject constructor(
     private suspend fun bulkCheck(remote: ActiveSource.Remote, row: OutboxEntity, payload: String): OutboxResult {
         val outbox = databases.get(remote.kind).outboxDao()
         val batchKey = row.batchKey
-        val others = if (batchKey == null) emptyList() else outbox.nextReadyBatch(remote.accountId, batchKey, MAX_BATCH - 1)
+        val others = if (batchKey == null) {
+            emptyList()
+        } else {
+            backoff.nextReadyBatch(outbox, remote.kind, remote.accountId, batchKey, MAX_BATCH - 1)
+        }
         val mapping = databases.get(remote.kind).idRewriteDao().getMappings(remote.accountId)
             .associate { (it.entity to it.localId) to it.serverId }
         val batch = others.mapNotNull { other ->
