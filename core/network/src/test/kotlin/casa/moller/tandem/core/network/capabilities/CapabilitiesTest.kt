@@ -41,7 +41,9 @@ class CapabilitiesTest {
             "2.7.1" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
             "2.7.2" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
             "2.7.3" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
-            "2.7.4" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
+            // 2.7.4 answers 500 to a nested field sent as null (fixed in 2.7.5): not tested on purpose.
+            "2.7.4" to Row(ServerCompatibility.UNTESTED_NEWER, tested = false, inRange = true, WritePolicy.QUEUE_PAUSED),
+            "2.7.5" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
             "2.7.9" to Row(ServerCompatibility.SUPPORTED, tested = true, inRange = true, WritePolicy.SEND),
             "2.7.10" to Row(ServerCompatibility.UNTESTED_NEWER, tested = false, inRange = true, WritePolicy.QUEUE_PAUSED),
             "2.8.0" to Row(ServerCompatibility.UNTESTED_NEWER, tested = false, inRange = false, WritePolicy.DISABLED),
@@ -58,7 +60,7 @@ class CapabilitiesTest {
             assertEquals("version '$version'", expected, actual)
             assertEquals(version, assessment.rawVersion)
         }
-        assertEquals(25, TandoorVersionTable.TESTED.size)
+        assertEquals(24, TandoorVersionTable.TESTED.size)
         assertNull(TandoorVersionTable.assess(null).version)
     }
 
