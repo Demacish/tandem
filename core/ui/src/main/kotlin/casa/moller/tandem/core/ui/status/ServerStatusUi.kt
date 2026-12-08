@@ -55,6 +55,8 @@ import casa.moller.tandem.core.ui.layout.LabelRow
  * @param compatibility why the app is in safe mode (UNTESTED_NEWER, UNTESTED_OLDER or UNRECOGNIZED).
  * @param windowInsets insets to keep the text clear of (the status bar when the banner is at the
  *   top of the window); the warning colour still fills the area behind them.
+ * @param sendingAnyway (utkorg, underhåll 2026-12) the user chose "Send anyway" for this version:
+ *   the banner says so instead of "changes wait".
  */
 @Composable
 fun SafeModeBanner(
@@ -63,6 +65,7 @@ fun SafeModeBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = WindowInsets(0),
+    sendingAnyway: Boolean = false,
 ) {
     val spacing = TandemTheme.spacing
     val tone = TandemTone.Warning
@@ -94,7 +97,8 @@ fun SafeModeBanner(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(text = stringResource(R.string.ui_safe_mode_banner_body), style = MaterialTheme.typography.bodySmall)
+                val body = if (sendingAnyway) R.string.ui_safe_mode_banner_body_sending else R.string.ui_safe_mode_banner_body
+                Text(text = stringResource(body), style = MaterialTheme.typography.bodySmall)
             }
             Icon(
                 imageVector = TandemIcons.ChevronRight,

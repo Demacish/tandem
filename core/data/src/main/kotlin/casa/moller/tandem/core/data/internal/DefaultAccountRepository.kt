@@ -24,6 +24,7 @@ import casa.moller.tandem.core.model.error.Outcome
 import casa.moller.tandem.core.model.error.TandemError
 import casa.moller.tandem.core.model.settings.AppSettings
 import casa.moller.tandem.core.model.settings.StorageHealth
+import casa.moller.tandem.core.network.capabilities.TandoorVersionTable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -202,6 +203,8 @@ internal class DefaultAccountRepository(
             serverVersion = credentials.serverVersion,
             addedAt = existing?.addedAt ?: now(),
             tokenOrigin = origin,
+            // Utkorg (underhåll 2026-12): "Send anyway" belongs to the account and its version.
+            sendAnywayVersion = existing?.sendAnywayVersion?.takeIf { it == credentials.serverVersion },
         )
         try {
             accountStore.upsert(account, credentials.token)
@@ -264,12 +267,30 @@ internal class DefaultAccountRepository(
         }
         if (info.version != account.serverVersion) {
             try {
-                writeLock.withLock { accountStore.update(account.copy(serverVersion = info.version)) }
+                // Utkorg (underhåll 2026-12): "Send anyway" was for the old version only.
+                writeLock.withLock { accountStore.update(account.copy(serverVersion = info.version, sendAnywayVersion = null)) }
             } catch (e: IOException) {
                 // The version is shown from the probe result anyway; it is stored next time.
             }
         }
         return Outcome.Success(info)
+    }
+
+    override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> = try {
+        // Read under the lock, so a version stored meanwhile is never written back as the old one.
+        writeLock.withLock {
+            val account = activeAccount() ?: return@withLock Outcome.Failure(DataProblem.NO_ACCOUNT.toError())
+            val chosen = if (enabled) {
+                account.serverVersion?.takeIf { TandoorVersionTable.assess(it).allowsSendAnyway }
+                    ?: return@withLock Outcome.Failure(DataProblem.SEND_ANYWAY_NOT_ALLOWED.toError())
+            } else {
+                null
+            }
+            if (account.sendAnywayVersion != chosen) accountStore.update(account.copy(sendAnywayVersion = chosen))
+            Outcome.Success(Unit)
+        }
+    } catch (e: IOException) {
+        Outcome.Failure(DataProblem.SECURE_STORAGE.toError())
     }
 
     override suspend fun logout(revokeToken: Boolean): Outcome<TokenRevocation> {
@@ -432,10 +453,14 @@ internal class DefaultAccountRepository(
             if (health.recoveryNeeded) return Session.RecoveryNeeded(health.recoveryReasons)
             if (settings.demoMode) return Session.Demo
             val account = activeAccount(settings, accounts) ?: return Session.NoAccount
+            val assessment = TandoorVersionTable.assess(account.serverVersion)
             return Session.LoggedIn(
                 account = account,
                 serverVersion = account.serverVersion,
                 compatibility = compatibilityOf(account.serverVersion),
+                // Utkorg (underhåll 2026-12): before "Send anyway", which the session shows separately.
+                writePolicy = assessment.writePolicy,
+                canSendAnyway = account.serverVersion != null && assessment.allowsSendAnyway,
             )
         }
 

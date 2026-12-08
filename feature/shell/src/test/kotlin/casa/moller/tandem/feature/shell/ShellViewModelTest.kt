@@ -40,6 +40,9 @@ import casa.moller.tandem.core.testing.data.FakeSettingsRepository
 import casa.moller.tandem.core.testing.data.FakeSpacePermissionsRepository
 import casa.moller.tandem.core.testing.data.FakeTimerController
 import casa.moller.tandem.core.ui.AppStatus
+import casa.moller.tandem.core.ui.status.SendAnywayState
+import casa.moller.tandem.feature.shell.status.ServerNotice
+import casa.moller.tandem.feature.shell.status.serverNotice
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -590,6 +593,51 @@ class ShellViewModelTest {
         assertNull(vm.uiState.value.syncHeldBack)
         vm.retrySync()
         assertTrue("no sync in demo mode", syncRequests.isEmpty())
+    }
+
+    // --- Utkorg (underhåll 2026-12): "Send anyway" ---
+
+    @Test
+    fun sendAnywayIsStoredStartsASyncAndCanBeUndone() {
+        sessions.state.value = UNTESTED_IN_RANGE
+        val vm = newViewModel()
+        val offered = vm.uiState.value
+        assertTrue(offered.isSafeMode)
+        assertFalse(offered.sendsAnyway)
+        assertEquals(SendAnywayState.OFF, (offered.serverNotice as ServerNotice.SafeMode).sendAnyway)
+
+        vm.setSendAnyway(true)
+
+        assertEquals(listOf(true), sessions.sendAnywayChoices)
+        assertEquals("the waiting changes go out at once", listOf(SyncReason.USER_REFRESH), syncRequests)
+        assertTrue(vm.uiState.value.sendsAnyway)
+        assertEquals(SendAnywayState.ON, (vm.uiState.value.serverNotice as ServerNotice.SafeMode).sendAnyway)
+
+        vm.setSendAnyway(false)
+
+        assertEquals(listOf(true, false), sessions.sendAnywayChoices)
+        assertEquals("no sync for going back to safe mode", 1, syncRequests.size)
+        assertFalse(vm.uiState.value.sendsAnyway)
+    }
+
+    @Test
+    fun sendAnywayIsNotOfferedOutsideTheSupportedRange() {
+        sessions.state.value = LOGGED_IN.copy(serverVersion = "2.8.0", compatibility = ServerCompatibility.UNTESTED_NEWER)
+        val vm = newViewModel()
+        assertEquals(SendAnywayState.UNAVAILABLE, (vm.uiState.value.serverNotice as ServerNotice.SafeMode).sendAnyway)
+    }
+
+    @Test
+    fun aFailedSendAnywayIsReportedAndStartsNoSync() = runTest {
+        sessions.state.value = UNTESTED_IN_RANGE
+        sessions.sendAnywayResult = Outcome.Failure(TandemError.Unknown())
+        val vm = newViewModel()
+        messages.messages.test {
+            vm.setSendAnyway(true)
+            assertEquals(ShellMessage.SEND_ANYWAY_FAILED, awaitItem())
+        }
+        assertTrue(syncRequests.isEmpty())
+        assertFalse(vm.uiState.value.sendsAnyway)
     }
 
     @Test

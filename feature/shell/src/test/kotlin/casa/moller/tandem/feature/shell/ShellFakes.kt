@@ -68,9 +68,18 @@ internal val ACCOUNT = ServerAccount(
 
 internal val LOGGED_IN = Session.LoggedIn(ACCOUNT, "2.6.13", ServerCompatibility.SUPPORTED)
 
+/** Utkorg (underhåll 2026-12): an untested version inside the supported range, so "Send anyway" is offered. */
+internal val UNTESTED_IN_RANGE =
+    LOGGED_IN.copy(serverVersion = "2.7.10", compatibility = ServerCompatibility.UNTESTED_NEWER, canSendAnyway = true)
+
 internal val CONNECTED_STATE = ShellUiState(
     mode = LOGGED_IN.toShellMode(),
     appVersion = AppVersion("0.0.1-dev", 1, "sideload"),
+)
+
+/** Utkorg (underhåll 2026-12): "Send anyway" chosen for the untested 2.7.10. */
+internal val SENDING_ANYWAY_STATE = CONNECTED_STATE.copy(
+    mode = UNTESTED_IN_RANGE.copy(account = ACCOUNT.copy(serverVersion = "2.7.10", sendAnywayVersion = "2.7.10")).toShellMode(),
 )
 
 internal val DEMO_STATE = CONNECTED_STATE.copy(mode = ShellMode.Demo)
@@ -127,6 +136,21 @@ internal class FakeSessionRepository(initial: Session = LOGGED_IN) : SessionRepo
     override fun acknowledgeRecovery() = Unit
 
     override suspend fun clearAppData(): Outcome<Unit> = Outcome.Success(Unit)
+
+    // Utkorg (underhåll 2026-12)
+    val sendAnywayChoices = mutableListOf<Boolean>()
+    var sendAnywayResult: Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> {
+        sendAnywayChoices += enabled
+        val result = sendAnywayResult
+        val current = state.value
+        if (result is Outcome.Success && current is Session.LoggedIn) {
+            val version = current.serverVersion.takeIf { enabled }
+            state.value = current.copy(account = current.account.copy(sendAnywayVersion = version))
+        }
+        return result
+    }
 }
 
 internal class FakeAppearanceRepository : AppearanceRepository {
@@ -184,6 +208,13 @@ internal class RecordingActions : ShellActions {
 
     override fun exportPendingChanges() {
         exports++
+    }
+
+    // Utkorg (underhåll 2026-12)
+    val sendAnywayChoices = mutableListOf<Boolean>()
+
+    override fun setSendAnyway(enabled: Boolean) {
+        sendAnywayChoices += enabled
     }
 }
 

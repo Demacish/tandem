@@ -41,6 +41,12 @@ enum class DataProblem(val detail: String) {
 
     /** Fas 4 (plan §8.6): the server refused a share link: the space has sharing off, or the user is a guest. */
     SHARING_OFF("tandem.data.sharing-off"),
+
+    /**
+     * Utkorg (underhåll 2026-12): "Send anyway" was asked for a server version it does not apply
+     * to (tested, too old, beyond the supported range, or unknown).
+     */
+    SEND_ANYWAY_NOT_ALLOWED("tandem.data.send-anyway-not-allowed"),
     ;
 
     fun toError(): TandemError = TandemError.Unknown(detail)

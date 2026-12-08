@@ -383,7 +383,7 @@ internal fun MoreScreen(
         LogoutDialog(
             tokenOrigin = connected.account.tokenOrigin,
             pendingChanges = state.pendingChanges,
-            canSendNow = !state.syncOffline && !state.loginExpired && !state.isSafeMode,
+            canSendNow = !state.syncOffline && !state.loginExpired && (!state.isSafeMode || state.sendsAnyway),
             onSendFirst = actions::retrySync,
             onExport = actions::exportPendingChanges,
             onConfirm = { revoke ->
@@ -459,8 +459,9 @@ private fun AccountCard(account: AccountSummary, state: ShellUiState, onCheckAga
                 ServerFeatures(features = state.serverFeatures)
             }
             if (account.compatibility.isSafeMode) {
+                val note = if (account.sendsAnyway) R.string.shell_safe_mode_note_sending else R.string.shell_safe_mode_note
                 Text(
-                    text = stringResource(R.string.shell_safe_mode_note),
+                    text = stringResource(note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

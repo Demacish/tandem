@@ -24,7 +24,15 @@ data class VersionAssessment(
     val isTested: Boolean,
     val inSupportedRange: Boolean,
     val writePolicy: WritePolicy,
-)
+) {
+    /**
+     * Utkorg (underhåll 2026-12): the user may choose "Send anyway" for this version: it is untested
+     * (safe mode) but inside the supported range. Never for tested versions (they send), versions
+     * older than the range or beyond it (writes stay off until a new app version exists).
+     */
+    val allowsSendAnyway: Boolean
+        get() = writePolicy == WritePolicy.QUEUE_PAUSED && inSupportedRange
+}
 
 /**
  * The versions this app build was tested against, and the range it supports (plan 3.6).

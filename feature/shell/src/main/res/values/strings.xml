@@ -24,6 +24,7 @@
     <string name="shell_compat_too_old">Too old</string>
     <string name="shell_compat_too_old_description">This Tandoor version is too old for Tandem</string>
     <string name="shell_safe_mode_note">Tandem has not been tested with this Tandoor version yet, so it runs in safe mode.</string>
+    <string name="shell_safe_mode_note_sending">Tandem has not been tested with this Tandoor version yet. You chose to send changes anyway.</string>
     <string name="shell_language">Language</string>
     <string name="shell_theme">Theme</string>
     <string name="shell_theme_system">System</string>
@@ -64,6 +65,7 @@
     <string name="shell_logged_out_pasted_token">Logged out on this device. The pasted token is still valid; delete it in Tandoor under Settings → API if you no longer need it.</string>
     <string name="shell_logout_failed">Could not log out: secure storage on this device is not available.</string>
     <string name="shell_settings_not_saved">The setting could not be saved.</string>
+    <string name="shell_send_anyway_failed">Could not change “Send anyway”. Changes keep waiting on this device.</string>
     <string name="shell_demo_data_reset">The demo data is back to how it started.</string>
     <string name="shell_demo_data_reset_failed">The demo data could not be reset.</string>
 

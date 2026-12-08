@@ -22,6 +22,16 @@ interface SessionRepository {
     suspend fun refreshServerInfo(): Outcome<ServerInfo>
 
     /**
+     * Utkorg (underhåll 2026-12): "Send anyway" in safe mode for the active account and the server
+     * version it has now (`ServerAccount.sendAnywayVersion`), or back to safe mode with false. The
+     * choice ends by itself when the server reports another version. Fails with
+     * `DataProblem.NO_ACCOUNT` without an account, and for [enabled] with `DataProblem.SEND_ANYWAY_NOT_ALLOWED`
+     * when the version may not be sent to ([Session.LoggedIn.canSendAnyway]: tested, too old or beyond
+     * the supported range, or unknown).
+     */
+    suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit>
+
+    /**
      * Logs out of the active account: removes the account and its token from the device, then,
      * if [revokeToken] is set, revokes the token on the server. Only a token Tandem created for
      * this device is ever revoked ([casa.moller.tandem.core.model.account.TokenOrigin.CREATED]);

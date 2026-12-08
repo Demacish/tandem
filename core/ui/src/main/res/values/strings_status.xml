@@ -6,6 +6,7 @@
     <string name="ui_safe_mode_headline_unrecognized">Tandoor version %1$s is not recognised</string>
     <string name="ui_safe_mode_headline_unknown">This Tandoor version is not tested yet</string>
     <string name="ui_safe_mode_banner_body">Tandem runs in safe mode: reading works, changes wait.</string>
+    <string name="ui_safe_mode_banner_body_sending">Untested version: you chose to send changes anyway.</string>
     <string name="ui_safe_mode_banner_open">read about safe mode</string>
 
     <string name="ui_safe_mode_title">Safe mode</string>
@@ -15,8 +16,19 @@
     <string name="ui_safe_mode_reading_body">Recipes, the meal plan and everything saved for offline use work as usual.</string>
     <string name="ui_safe_mode_queued_title">Changes wait on this device</string>
     <string name="ui_safe_mode_queued_body">Changes you make in Tandem are kept on this device and are not sent to the server yet.</string>
-    <string name="ui_safe_mode_send_anyway_title">“Send anyway” comes later</string>
-    <string name="ui_safe_mode_send_anyway_body">A later version of Tandem lets you send waiting changes anyway. Nothing you saved is thrown away.</string>
+    <!-- Utkorg (underhåll 2026-12): "Send anyway" for an untested version inside the supported range. -->
+    <string name="ui_safe_mode_send_anyway_title">Send anyway</string>
+    <string name="ui_safe_mode_send_anyway_body">If you need your changes in Tandoor now, you can send them anyway. Tandem has not been tested with this version, so a change could be saved wrongly or refused. The choice applies to this account and this Tandoor version only, and ends when the server reports another version.</string>
+    <string name="ui_safe_mode_send_anyway_button">Send anyway…</string>
+    <string name="ui_safe_mode_send_anyway_confirm_title">Send changes anyway?</string>
+    <string name="ui_safe_mode_send_anyway_confirm_body">Waiting changes and new ones are sent to this Tandoor version, which Tandem has not been tested with. If something is saved wrongly, you may have to fix it in Tandoor’s web interface.</string>
+    <string name="ui_safe_mode_send_anyway_confirm">Send anyway</string>
+    <string name="ui_safe_mode_send_anyway_cancel">Cancel</string>
+    <string name="ui_safe_mode_sending_title">Changes are sent anyway</string>
+    <string name="ui_safe_mode_sending_body">You chose to send changes to this untested Tandoor version. This ends by itself when the server reports another version.</string>
+    <string name="ui_safe_mode_sending_stop">Back to safe mode</string>
+    <string name="ui_safe_mode_send_anyway_unavailable_title">“Send anyway” is not available here</string>
+    <string name="ui_safe_mode_send_anyway_unavailable_body">Tandem only sends anyway to untested versions inside the range it supports. Changes wait on this device until a Tandem version for this server is out. Nothing you saved is thrown away.</string>
     <string name="ui_safe_mode_update_heading">What you can do</string>
     <string name="ui_safe_mode_update_body">Update Tandem when a new version is out. The release notes say which Tandoor versions each version has been tested with.</string>
     <string name="ui_safe_mode_releases">Tandem releases on GitHub</string>

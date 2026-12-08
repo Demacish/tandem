@@ -21,6 +21,7 @@
     <string name="shell_compat_too_old">För gammal</string>
     <string name="shell_compat_too_old_description">Den här Tandoor-versionen är för gammal för Tandem</string>
     <string name="shell_safe_mode_note">Tandem är inte testad med den här Tandoor-versionen än, så appen körs i säkert läge.</string>
+    <string name="shell_safe_mode_note_sending">Tandem är inte testad med den här Tandoor-versionen än. Du har valt att skicka ändringar ändå.</string>
     <string name="shell_language">Språk</string>
     <string name="shell_theme">Tema</string>
     <string name="shell_theme_system">System</string>
@@ -61,6 +62,7 @@
     <string name="shell_logged_out_pasted_token">Utloggad på den här enheten. Den inklistrade token gäller fortfarande; radera den i Tandoor under Inställningar → API om du inte behöver den längre.</string>
     <string name="shell_logout_failed">Det gick inte att logga ut: den säkra lagringen på enheten går inte att använda.</string>
     <string name="shell_settings_not_saved">Inställningen gick inte att spara.</string>
+    <string name="shell_send_anyway_failed">Det gick inte att ändra ”Skicka ändå”. Ändringarna väntar kvar i enheten.</string>
     <string name="shell_demo_data_reset">Demodatan är återställd.</string>
     <string name="shell_demo_data_reset_failed">Demodatan gick inte att återställa.</string>
 

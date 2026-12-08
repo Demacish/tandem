@@ -447,6 +447,36 @@ class ShoppingSyncTest {
         }
     }
 
+    /** Utkorg (underhåll 2026-12): "Send anyway" sends the held changes, but only for the version it was chosen for. */
+    @Test
+    fun sendAnywaySendsTheHeldChangesOnlyForItsVersion() {
+        val graph = SyncTestGraph(serverVersion = "2.6.99")
+        val tandoor = FakeShoppingTandoor("2.6.13", graph.clock).also { it.install(graph.server) }
+        try {
+            runBlocking {
+                mirror(graph)
+                ok(graph.shopping.add(ShoppingEntryDraft("bröd")))
+                assertEquals(DrainResult.PAUSED, graph.outbox.drain(graph.remote))
+
+                val otherVersion = graph.remote.copy(account = graph.account.copy(serverVersion = "2.6.100", sendAnywayVersion = "2.6.99"))
+                assertEquals(DrainResult.PAUSED, graph.outbox.drain(otherVersion))
+                val tooNew = graph.remote.copy(account = graph.account.copy(serverVersion = "2.8.0", sendAnywayVersion = "2.8.0"))
+                assertEquals(DrainResult.PAUSED, graph.outbox.drain(tooNew))
+                val tooOld = graph.remote.copy(account = graph.account.copy(serverVersion = "2.5.3", sendAnywayVersion = "2.5.3"))
+                assertEquals(DrainResult.PAUSED, graph.outbox.drain(tooOld))
+                assertTrue(tandoor.requests("POST", "/api/shopping-list-entry/").isEmpty())
+
+                val anyway = graph.remote.copy(account = graph.account.copy(sendAnywayVersion = "2.6.99"))
+                assertEquals(null, foregroundOf(graph).pauseFor(anyway))
+                assertEquals(DrainResult.DONE, graph.outbox.drain(anyway))
+                assertEquals(1, tandoor.requests("POST", "/api/shopping-list-entry/").size)
+                assertTrue(graph.real.outboxDao().observeAll(ACCOUNT_ID).first().isEmpty())
+            }
+        } finally {
+            graph.close()
+        }
+    }
+
     // ------------------------------------------------------------------ polling
 
     @Test

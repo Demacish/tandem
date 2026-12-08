@@ -108,6 +108,8 @@ internal class FakeSessionRepository : SessionRepository {
     override fun acknowledgeRecovery() = Unit
 
     override suspend fun clearAppData(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun setSendAnyway(enabled: Boolean): Outcome<Unit> = Outcome.Success(Unit)
 }
 
 internal class FakeLanguageController(override var current: AppLanguage = AppLanguage.SYSTEM) : LanguageController {
