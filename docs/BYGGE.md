@@ -1701,10 +1701,15 @@ Fas 0, men det dolde resten av sviten. Allt körde på samma SHA, så orsakerna 
 
 `reviewed-changes.json` ("2.7") har 2.7.9:s skillnader, granskade mot appen.
 
-**2.7.4–2.7.9 i `TESTED` (ägarens beslut 2026-12-08):** bevakningen grön mot 2.7.9 och `latest`
-utan ogranskade skillnader, och Contract grön mot 2.7.4–2.7.8, så `TandoorVersionTable.TESTED`
-slutar på 2.7.9 (`(1..9).map`). `CapabilitiesTest` och `CompatibilityTest` har 2.7.9 som testad och
-2.7.10 som otestad; testerna av säkert läge i `:core:sync` använder 2.7.10.
+**2.7.5–2.7.9 i `TESTED` (ägarens beslut 2026-12-08):** bevakningen grön mot 2.7.9 och `latest`
+utan ogranskade skillnader (körning 47995825504), och Contract grön mot 2.7.5–2.7.8 (körning
+47995821095). `TandoorVersionTable.TESTED` har `(1..3)` och `(5..9)` för 2.7 på en rad (som
+`discover.py` läser; raden är undantagen från ktlints radlängd). **2.7.4 är otestad med flit:** ett
+nästlat fält som skickas som null (ingrediens utan enhet, matsedelspost) ger 500 där
+(`'id' in None` i `cookbook/serializer.py` `to_internal_value`, rättat i 2.7.5 med `elif data[f]:`),
+så Fas 1 blev röd från receptet och framåt. En 2.7.4-server kör i säkert läge, som 2.7.0.
+`CapabilitiesTest` och `CompatibilityTest` har 2.7.4 och 2.7.10 som otestade; testerna av säkert
+läge i `:core:sync` använder 2.7.10.
 <!-- /underhall/tandoor-279 -->
 
 ## Utkorgen vid serverfel och "Skicka ändå" (underhåll 2026-12-08; `:core:sync`, `:core:data`, `:core:ui`, `:feature:shell`)
