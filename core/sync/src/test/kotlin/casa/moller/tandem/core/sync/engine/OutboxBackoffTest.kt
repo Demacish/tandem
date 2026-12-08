@@ -44,4 +44,26 @@ class OutboxBackoffTest {
         backoff.release(DatabaseKind.REAL, 7)
         assertTrue(backoff.held(DatabaseKind.REAL).isEmpty())
     }
+
+    /** "Väntande ändringar": when each held row goes again, and "Synka nu" lets every one go. */
+    @Test
+    fun heldRowsTellWhenTheyGoAgainAndClearLetsThemAllGo() {
+        val start = backoff.changes.value
+        backoff.hold(DatabaseKind.REAL, 7, attempt = 2)
+        backoff.hold(DatabaseKind.DEMO, 9, attempt = 1)
+        assertEquals(mapOf(7L to clock.elapsedMillis() + 4.minutes.inWholeMilliseconds), backoff.heldUntil(DatabaseKind.REAL))
+        assertEquals("every hold is a change", start + 2, backoff.changes.value)
+
+        backoff.release(DatabaseKind.REAL, 8)
+        assertEquals("letting go of a row that is not held changes nothing", start + 2, backoff.changes.value)
+
+        backoff.clear(DatabaseKind.REAL)
+        assertTrue(backoff.heldUntil(DatabaseKind.REAL).isEmpty())
+        assertEquals("the other database keeps its rows", setOf(9L), backoff.held(DatabaseKind.DEMO))
+        assertEquals(start + 3, backoff.changes.value)
+
+        backoff.hold(DatabaseKind.REAL, 7, attempt = 1)
+        clock.advance(1.minutes)
+        assertTrue("a delay that ended is not shown", backoff.heldUntil(DatabaseKind.REAL).isEmpty())
+    }
 }

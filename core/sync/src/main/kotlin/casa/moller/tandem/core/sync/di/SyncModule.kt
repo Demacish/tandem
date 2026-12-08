@@ -12,6 +12,7 @@ import casa.moller.tandem.core.data.server.ServerStatusRepository
 import casa.moller.tandem.core.data.sync.ImportGate
 import casa.moller.tandem.core.data.sync.OfflineStorageRepository
 import casa.moller.tandem.core.data.sync.PendingChangesExporter
+import casa.moller.tandem.core.data.sync.PendingChangesRepository
 import casa.moller.tandem.core.data.sync.RequestGuard
 import casa.moller.tandem.core.data.sync.ServerReachability
 import casa.moller.tandem.core.data.sync.SyncRepository
@@ -20,6 +21,7 @@ import casa.moller.tandem.core.sync.account.ActiveSources
 import casa.moller.tandem.core.sync.data.DefaultDiagnosticsRepository
 import casa.moller.tandem.core.sync.data.DefaultImportGate
 import casa.moller.tandem.core.sync.data.DefaultOfflineStorageRepository
+import casa.moller.tandem.core.sync.data.DefaultPendingChangesRepository
 import casa.moller.tandem.core.sync.data.DefaultPreferencesRepository
 import casa.moller.tandem.core.sync.data.DefaultRequestGuard
 import casa.moller.tandem.core.sync.data.DefaultServerReachability
@@ -88,6 +90,9 @@ internal abstract class SyncModule {
 
     @Binds
     abstract fun bindPendingChangesExporter(impl: RoomPendingChangesExporter): PendingChangesExporter
+
+    @Binds
+    abstract fun bindPendingChangesRepository(impl: DefaultPendingChangesRepository): PendingChangesRepository
 
     // --- Phase 1b (inställningar lane): Settings → Diagnostics and Sync and storage. ---
     @Binds

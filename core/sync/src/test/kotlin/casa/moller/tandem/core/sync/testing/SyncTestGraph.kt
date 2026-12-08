@@ -25,6 +25,7 @@ import casa.moller.tandem.core.sync.book.RecipeBookOutboxHandler
 import casa.moller.tandem.core.sync.book.RecipeKeywordsOutboxHandler
 import casa.moller.tandem.core.sync.book.SmartBookResults
 import casa.moller.tandem.core.sync.data.DefaultImportGate
+import casa.moller.tandem.core.sync.data.DefaultPendingChangesRepository
 import casa.moller.tandem.core.sync.data.DefaultServerStatusRepository
 import casa.moller.tandem.core.sync.data.DefaultSyncRepository
 import casa.moller.tandem.core.sync.data.OfflineFirstCookLogRepository
@@ -297,6 +298,7 @@ internal class SyncTestGraph(
     val home = OfflineFirstHomeRepository(sources, databases, engine, clock)
     val cookLogs = OfflineFirstCookLogRepository(sources, databases, scheduler, clock)
     val sync = DefaultSyncRepository(sources, databases, engine, scheduler, demo, guard, network, clock, scope)
+    val pendingChanges = DefaultPendingChangesRepository(sources, databases, outboxBackoff, scheduler, clock, drinkImages)
 
     // Phase 2 (inköp-data lane): the shopping repositories, the parser and foreground polling.
     val shoppingSync = ShoppingSync(shoppingReader, outbox, scheduler, network)

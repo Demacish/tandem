@@ -94,4 +94,7 @@ object CookLogProblems {
      * which is how Tandoor 2.6 reports a recipe deleted on the server (FACTS "Fas 1 f").
      */
     const val RECIPE_UNKNOWN: String = "recipe_unknown"
+
+    /** The user threw the unsent entry away in "Väntande ändringar" ("Släng"). */
+    const val DISCARDED: String = "discarded"
 }

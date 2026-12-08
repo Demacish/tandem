@@ -76,7 +76,11 @@ internal class DefaultSyncRepository @Inject constructor(
         val lastSuccess = database.syncStateDao().observe(remote.accountId).map { rows ->
             rows.firstOrNull { it.entity == SyncKeys.LAST_SUCCESS }?.lastFullRelistEpochMillis
         }
-        val local = combine(engine.state, database.outboxDao().observeCount(remote.accountId), lastSuccess) { engineState, pending, last ->
+        val outbox = database.outboxDao()
+        val counts = combine(outbox.observeCount(remote.accountId), outbox.observeFailedCount(remote.accountId)) { pending, failed ->
+            OutboxCounts(pending, failed)
+        }
+        val local = combine(engine.state, counts, lastSuccess) { engineState, pending, last ->
             Triple(engineState, pending, last)
         }
         val conditions = combine(guard.state, network.online, clock.ticks(PAUSE_TICK_MILLIS)) { guardState, online, _ ->
@@ -90,7 +94,7 @@ internal class DefaultSyncRepository @Inject constructor(
     private fun statusOf(
         remote: ActiveSource.Remote,
         engineState: EngineState,
-        pending: Int,
+        pending: OutboxCounts,
         lastSuccessMillis: Long?,
         guardState: GuardState,
         online: Boolean,
@@ -103,7 +107,8 @@ internal class DefaultSyncRepository @Inject constructor(
             progress = engineState.progress,
             lastSuccess = lastSuccessMillis?.let { Instant.fromEpochMilliseconds(it) },
             lastError = engineState.lastError,
-            pendingChanges = pending,
+            pendingChanges = pending.all,
+            failedChanges = pending.failed,
             pause = pause,
             runsStarted = engineState.runsStarted,
         )
@@ -140,3 +145,6 @@ internal class DefaultSyncRepository @Inject constructor(
         const val PAUSE_TICK_MILLIS = 30_000L
     }
 }
+
+/** The outbox of the active account: every unsent row, and the FAILED part of them. */
+private data class OutboxCounts(val all: Int, val failed: Int)

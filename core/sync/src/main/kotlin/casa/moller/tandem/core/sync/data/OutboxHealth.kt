@@ -11,6 +11,7 @@ import casa.moller.tandem.core.model.diagnostics.OutboxSummary
 import casa.moller.tandem.core.model.diagnostics.SyncHealth
 import casa.moller.tandem.core.model.sync.SyncPause
 import casa.moller.tandem.core.sync.engine.CIRCUIT_BREAKER_CODE
+import casa.moller.tandem.core.sync.engine.OutboxSender
 import casa.moller.tandem.core.sync.guard.GuardState
 import casa.moller.tandem.core.sync.mealplan.MealPlanPayloads
 import casa.moller.tandem.core.sync.recipeedit.RecipeEditPayloads
@@ -93,6 +94,7 @@ internal object OutboxHealth {
         code.startsWith("http-5") -> OutboxProblem.SERVER_ERROR
         code == CIRCUIT_BREAKER_CODE -> OutboxProblem.CIRCUIT_BREAKER
         code == MealPlanPayloads.CONFLICT || code == RecipeEditPayloads.CONFLICT -> OutboxProblem.CONFLICT
+        code == OutboxSender.READ_ONLY || code == OutboxSender.FORBIDDEN -> OutboxProblem.NOT_ALLOWED
         else -> OutboxProblem.OTHER
     }
 }

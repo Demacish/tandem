@@ -234,7 +234,7 @@ private fun pauseText(pause: SyncPause, until: String?): String = when (pause) {
 }
 
 @StringRes
-private fun kindLabel(kind: OutboxKind): Int = when (kind) {
+internal fun kindLabel(kind: OutboxKind): Int = when (kind) {
     OutboxKind.SHOPPING_ENTRY -> R.string.settings_diagnostics_kind_shopping_entry
     OutboxKind.SHOPPING_RECIPE -> R.string.settings_diagnostics_kind_shopping_recipe
     OutboxKind.MEAL_PLAN -> R.string.settings_diagnostics_kind_meal_plan
@@ -256,7 +256,7 @@ private fun kindLabel(kind: OutboxKind): Int = when (kind) {
 }
 
 @StringRes
-private fun problemLabel(problem: OutboxProblem): Int = when (problem) {
+internal fun problemLabel(problem: OutboxProblem): Int = when (problem) {
     OutboxProblem.OFFLINE -> R.string.settings_diagnostics_problem_offline
     OutboxProblem.TIMEOUT -> R.string.settings_diagnostics_problem_timeout
     OutboxProblem.NOT_FOUND -> R.string.settings_diagnostics_problem_not_found
@@ -267,6 +267,7 @@ private fun problemLabel(problem: OutboxProblem): Int = when (problem) {
     OutboxProblem.SERVER_ERROR -> R.string.settings_diagnostics_problem_server_error
     OutboxProblem.CIRCUIT_BREAKER -> R.string.settings_diagnostics_problem_circuit_breaker
     OutboxProblem.CONFLICT -> R.string.settings_diagnostics_problem_conflict
+    OutboxProblem.NOT_ALLOWED -> R.string.settings_diagnostics_problem_not_allowed
     OutboxProblem.OTHER -> R.string.settings_diagnostics_problem_other
 }
 

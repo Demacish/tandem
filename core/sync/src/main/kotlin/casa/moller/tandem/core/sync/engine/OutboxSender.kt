@@ -566,7 +566,7 @@ internal class OutboxSender @Inject constructor(
     private val TandemError.isOwnServerError: Boolean
         get() = this is TandemError.ServerError && code !in SERVER_DOWN
 
-    private companion object {
+    internal companion object {
         /** Utkorg: 5xx answers that mean the proxy or the whole server is down, not this row. */
         val SERVER_DOWN: Set<Int> = setOf(502, 503, 504)
 

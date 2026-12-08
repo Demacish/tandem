@@ -184,4 +184,37 @@ class OutboxDaoTest {
         outbox.pauseAll(ACCOUNT_A)
         assertEquals(rowB, outbox.nextReady(ACCOUNT_B)?.id)
     }
+
+    /**
+     * "Försök igen" in "Väntande ändringar": the chain a row failed in comes back from its topmost
+     * FAILED row, attempts drop to at most 1 (a CREATE still looks for a lost answer), and the
+     * stopped count follows.
+     */
+    @Test
+    fun retryRefusedRequeuesTheChainWithAttemptsAtMostOne() = runTest {
+        val create = add(entity = OutboxEntities.SHOPPING_ENTRY, localId = -7, op = OutboxOps.CREATE)
+        val check = add(entity = OutboxEntities.SHOPPING_ENTRY, localId = -7, dependsOn = create, op = OutboxOps.BULK_CHECK)
+        val unrelated = add(serverId = 4)
+        repeat(3) {
+            outbox.markInFlight(create)
+            outbox.markRetry(create, "http-500")
+        }
+        outbox.markInFlight(create)
+        outbox.markFailed(create, "http-400")
+        outbox.markInFlight(unrelated)
+        outbox.markFailed(unrelated, "http-400")
+        assertEquals(3, outbox.observeFailedCount(ACCOUNT_A).first())
+
+        assertEquals("from a dependent: the whole chain", listOf(create, check), outbox.retryRefused(ACCOUNT_A, listOf(check)).sorted())
+
+        assertEquals(1, outbox.get(create)?.attempts)
+        assertEquals("never sent stays never sent", 0, outbox.get(check)?.attempts)
+        assertEquals(OutboxState.PENDING, outbox.get(check)?.state)
+        assertNull(outbox.get(create)?.lastError)
+        assertEquals(OutboxState.FAILED, outbox.get(unrelated)?.state)
+        assertEquals(1, outbox.observeFailedCount(ACCOUNT_A).first())
+        assertEquals("another account's rows are left alone", emptyList<Long>(), outbox.retryRefused(ACCOUNT_B, listOf(unrelated)))
+        assertEquals("a row that did not fail is no retry", emptyList<Long>(), outbox.retryRefused(ACCOUNT_A, listOf(create)))
+        assertEquals(listOf(create, check, unrelated), outbox.getAll(ACCOUNT_A).map { it.id })
+    }
 }

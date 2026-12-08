@@ -160,6 +160,17 @@ abstract class CookLogDao {
     }
 
     /**
+     * "Försök igen" in "Väntande ändringar" on a rejected entry: the FAILED entry of outbox row
+     * [outboxId] is PENDING again and counts again, while the row goes back in the queue.
+     */
+    @Transaction
+    open suspend fun requeueRejected(accountId: String, outboxId: Long, rules: CookStatsRules) {
+        val entry = getEntryForOutbox(accountId, outboxId)?.takeIf { it.state == CookLogState.FAILED } ?: return
+        setEntryState(accountId, entry.localId, CookLogState.PENDING, problem = null, outboxId = outboxId)
+        recountEntry(accountId, entry.localId, rules)
+    }
+
+    /**
      * Replaces the account's server entries with the complete list [serverEntries] (each with its
      * `serverId`), requested at [listRequestedAtEpochMillis], and recomputes the statistics of
      * every recipe in one transaction. Entries this device sent before the list was requested
