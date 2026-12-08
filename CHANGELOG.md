@@ -6,6 +6,16 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+**Skriv ut eller spara som PDF**
+
+- Receptets meny har **Skriv ut eller spara som PDF**. Telefonens utskriftsdialog öppnas med A4
+  förvalt, och där väljer du en skrivare eller **Spara som PDF**.
+- Utskriften visar receptet som du ser det: portionerna, enheterna och formen du har valt, med
+  mängderna skrivna som i appen (till exempel ¾ msk). Den har titel, portioner, tider, ingredienser
+  med rubriker, numrerade steg med stegets egna ingredienser och anteckningarna, och receptets bild
+  om den redan finns i telefonen.
+- Det fungerar utan nät, i demoläget och för gäster.
+
 ## [0.10.0] – 2026-12-08
 
 Receptet som tabell, stöd för Tandoor upp till 2.7.9 och en utkorg som inte fastnar på ett

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skriv ut eller spara receptet som PDF (receptets meny, systemets utskriftsdialog). -->
+<resources>
+    <string name="recipe_detail_action_print">Skriv ut eller spara som PDF</string>
+    <string name="recipe_detail_action_print_description">Skriv ut %1$s eller spara som PDF</string>
+    <string name="recipe_print_step_recipe">Se receptet %1$s</string>
+    <string name="recipe_print_step_recipe_unnamed">Steget använder ett annat recept</string>
+    <string name="recipe_print_failed">Det gick inte att öppna utskriften.</string>
+</resources>

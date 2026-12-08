@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +33,9 @@ import casa.moller.tandem.feature.recipes.detail.RecipeDetailEffect
 import casa.moller.tandem.feature.recipes.detail.RecipeDetailScreen
 import casa.moller.tandem.feature.recipes.detail.RecipeDetailViewModel
 import casa.moller.tandem.feature.recipes.detail.RecipeEditControls
+import casa.moller.tandem.feature.recipes.detail.RecipePrintDocument
+import casa.moller.tandem.feature.recipes.detail.RecipePrinter
+import casa.moller.tandem.feature.recipes.detail.cachedImageDataUri
 import casa.moller.tandem.feature.recipes.drinks.RecipePairingsRoute
 import casa.moller.tandem.feature.recipes.editor.RecipeEditActionsEffect
 import casa.moller.tandem.feature.recipes.editor.RecipeEditActionsViewModel
@@ -41,6 +45,7 @@ import casa.moller.tandem.feature.recipes.list.RecipeListEffect
 import casa.moller.tandem.feature.recipes.list.RecipeListScreen
 import casa.moller.tandem.feature.recipes.list.RecipeListViewModel
 import casa.moller.tandem.feature.recipes.navigation.PairingPickerKey
+import kotlinx.coroutines.launch
 
 /**
  * The Recipes tab's first screen: the recipe list (plan 6.2 "Receptlista", feature #3).
@@ -165,11 +170,18 @@ fun RecipeDetailRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
+    // "Skriv ut eller spara som PDF": keeps the off-screen page until the print dialog has it.
+    val printer = remember(context) { RecipePrinter(context) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel, snackbarHostState) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is RecipeDetailEffect.Message -> snackbarHostState.showSnackbar(resources.getString(effect.text))
                 is RecipeDetailEffect.Share -> shareRecipe(context, effect)
+                is RecipeDetailEffect.Print -> {
+                    val failed = { scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.recipe_print_failed)) } }
+                    if (!printRecipe(context, printer, effect) { failed() }) failed()
+                }
             }
         }
     }
@@ -215,6 +227,16 @@ private fun shareRecipe(context: Context, share: RecipeDetailEffect.Share) {
     } catch (e: ActivityNotFoundException) {
         // Nothing on the phone receives text: the menu just closes.
     }
+}
+
+/**
+ * The recipe as it was on the screen, with its photo when the device has it already, to the system's
+ * print dialog. False when the device cannot print right now; [onFailed] when it fails later.
+ */
+private suspend fun printRecipe(context: Context, printer: RecipePrinter, print: RecipeDetailEffect.Print, onFailed: () -> Unit): Boolean {
+    val image = print.state.header?.imageUrl?.let { cachedImageDataUri(context, it) }
+    val name = print.state.header?.name.orEmpty().ifBlank { context.getString(R.string.recipe_detail_title) }
+    return printer.print(name, RecipePrintDocument.html(print.state, print.labels, image), onFailed)
 }
 
 /** The editor's entrances of the detail, from their own ViewModel ([RecipeEditActionsViewModel]). */

@@ -77,6 +77,7 @@ import casa.moller.tandem.core.designsystem.icon.Edit
 import casa.moller.tandem.core.designsystem.icon.History
 import casa.moller.tandem.core.designsystem.icon.Link
 import casa.moller.tandem.core.designsystem.icon.MoreVert
+import casa.moller.tandem.core.designsystem.icon.Print
 import casa.moller.tandem.core.designsystem.icon.Remove
 import casa.moller.tandem.core.designsystem.icon.Share
 import casa.moller.tandem.core.designsystem.icon.TandemIcons
@@ -329,6 +330,7 @@ private fun OverflowMenu(
             )
         }
         ShareItems(state = state, onDismiss = onDismiss, onAction = onAction)
+        PrintItem(state = state, onDismiss = onDismiss, onAction = onAction)
         DropdownMenuItem(
             text = { Text(stringResource(R.string.recipe_detail_action_refresh)) },
             leadingIcon = { Icon(TandemIcons.Refresh, contentDescription = null) },
@@ -390,6 +392,69 @@ private fun ShareItems(state: RecipeDetailUiState, onDismiss: () -> Unit, onActi
             },
         )
     }
+}
+
+/**
+ * "Skriv ut eller spara som PDF" once the recipe is stored (offline, in demo mode and for a guest too):
+ * the system's print dialog prints the recipe as shown or saves it as a PDF. The label names the recipe
+ * for TalkBack.
+ */
+@Composable
+private fun PrintItem(state: RecipeDetailUiState, onDismiss: () -> Unit, onAction: (RecipeDetailAction) -> Unit) {
+    val name = state.header?.name?.takeUnless { state.isDeleted } ?: return
+    if (!state.hasDetail) return
+    val labels = printLabels(state)
+    val description = stringResource(R.string.recipe_detail_action_print_description, name)
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.recipe_detail_action_print)) },
+        leadingIcon = { Icon(TandemIcons.Print, contentDescription = null) },
+        modifier = Modifier.semantics { contentDescription = description },
+        onClick = {
+            onDismiss()
+            onAction(RecipeDetailAction.Print(labels))
+        },
+    )
+}
+
+/** The printed page's words, as the screen writes them (times, the tin, a step's time and recipe). */
+@Composable
+private fun printLabels(state: RecipeDetailUiState): RecipePrintLabels {
+    val header = state.header
+    val times = buildList {
+        if (header != null && header.totalMinutes > 0) {
+            if (header.workingMinutes > 0 && header.waitingMinutes > 0) {
+                add(stringResource(R.string.recipe_detail_working_time, formatMinutes(header.workingMinutes)))
+                add(stringResource(R.string.recipe_detail_waiting_time, formatMinutes(header.waitingMinutes)))
+            }
+            add(stringResource(R.string.recipe_detail_total_time, formatMinutes(header.totalMinutes)))
+        }
+    }
+    val pan = state.pan?.takeIf { it.isChanged }?.let { tin ->
+        stringResource(R.string.recipe_detail_pan_scaled, tin.current, tin.unit, tin.factorText)
+    }
+    val stepTimes = state.steps.filter { it.minutes > 0 }.associate { it.id to formatMinutes(it.minutes) }
+    val stepRecipes = state.steps.mapNotNull { step ->
+        val recipe = step.stepRecipe ?: return@mapNotNull null
+        val name = recipe.name
+        val text = if (name != null) {
+            stringResource(R.string.recipe_print_step_recipe, name)
+        } else {
+            stringResource(R.string.recipe_print_step_recipe_unnamed)
+        }
+        step.id to text
+    }.toMap()
+    return RecipePrintLabels(
+        language = currentLocale().toLanguageTag(),
+        servings = stringResource(R.string.recipe_detail_share_servings, state.servings?.amountText.orEmpty()),
+        ingredients = stringResource(R.string.recipe_detail_ingredients),
+        steps = stringResource(R.string.recipe_detail_steps),
+        brokenTemplate = stringResource(R.string.recipe_detail_step_template_broken),
+        source = stringResource(R.string.recipe_detail_share_source),
+        times = times,
+        pan = pan,
+        stepTimes = stepTimes,
+        stepRecipes = stepRecipes,
+    )
 }
 
 @Composable
