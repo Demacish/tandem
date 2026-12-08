@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import casa.moller.tandem.core.designsystem.component.CalloutCard
+import casa.moller.tandem.core.designsystem.component.TandemButtonSize
+import casa.moller.tandem.core.designsystem.component.TandemPrimaryButton
 import casa.moller.tandem.core.designsystem.component.TandemSecondaryButton
 import casa.moller.tandem.core.designsystem.component.TandemTone
 import casa.moller.tandem.core.designsystem.component.TandemTopAppBar
@@ -207,11 +208,20 @@ private fun SendAnywayDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         icon = { Icon(imageVector = TandemIcons.Warning, contentDescription = null) },
         title = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_title)) },
         text = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_body)) },
+        // The design system's buttons, as in the logout dialog: a text button's colour is too light on the dialog.
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm)) }
+            TandemPrimaryButton(
+                text = stringResource(R.string.ui_safe_mode_send_anyway_confirm),
+                onClick = onConfirm,
+                size = TandemButtonSize.Small,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_safe_mode_send_anyway_cancel)) }
+            TandemSecondaryButton(
+                text = stringResource(R.string.ui_safe_mode_send_anyway_cancel),
+                onClick = onDismiss,
+                size = TandemButtonSize.Small,
+            )
         },
     )
 }
