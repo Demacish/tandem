@@ -6,6 +6,18 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+**Mängden i steget**
+
+- När ett steg nämner en ingrediens står mängden efter ordet: "Stek champinjonerna (250 g) och
+  löken (1 st) i smöret (1 msk)". Mängderna följer portionerna, formen och talformatet du har
+  valt, och visas i receptet, i tabellen och i kokläget, även när ingrediensen står i ett annat
+  steg (som i ett importerat recept med allt i första steget).
+- Ingen mängd läggs till där texten redan har en ("Tillsätt 2 dl grädde"), där flera ingredienser
+  med olika mängder passar (smör till degen och till stekningen), i länkar eller för ingredienser
+  utan mängd. En parentes efter ordet får mängden först: "smöret (1 msk, rumsvarmt)".
+- Det sker i telefonen med samma matchning som Fördela ingredienserna. Receptet på servern ändras
+  inte.
+
 **Fördela ingredienserna på stegen**
 
 - Ett recept som har importerats med alla ingredienser i första steget visar dem alla på kokläges

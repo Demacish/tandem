@@ -120,7 +120,11 @@ private fun BeforeSteps(steps: List<StepItem>) {
                         Text(text = step.name, style = MaterialTheme.typography.titleSmall)
                     }
                     if (step.instruction.isNotBlank()) {
-                        MarkdownText(markdown = step.instruction, style = MaterialTheme.typography.bodyMedium, spokenText = SpokenFractions)
+                        MarkdownText(
+                            markdown = step.shownInstruction,
+                            style = MaterialTheme.typography.bodyMedium,
+                            spokenText = SpokenFractions,
+                        )
                     }
                 }
             }
@@ -249,7 +253,7 @@ private fun StepCell(tableStep: TableStep, lineColor: Color) {
             Text(text = step.name, style = MaterialTheme.typography.titleSmall)
         }
         if (step.instruction.isNotBlank()) {
-            MarkdownText(markdown = step.instruction, style = MaterialTheme.typography.bodyMedium, spokenText = SpokenFractions)
+            MarkdownText(markdown = step.shownInstruction, style = MaterialTheme.typography.bodyMedium, spokenText = SpokenFractions)
         }
     }
 }
