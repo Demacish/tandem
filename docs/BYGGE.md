@@ -1712,6 +1712,35 @@ så Fas 1 blev röd från receptet och framåt. En 2.7.4-server kör i säkert l
 läge i `:core:sync` använder 2.7.10.
 <!-- /underhall/tandoor-279 -->
 
+## Utkorgen vid serverfel och "Skicka ändå" (underhåll 2026-12-08; `:core:sync`, `:core:data`, `:core:ui`, `:feature:shell`)
+
+**Serverfel på en rad (`OutboxSender`, `OutboxBackoff`):** en 5xx som inte är 502/503/504 gäller
+raden, inte servern. Raden står kvar som PENDING med `attempts` och felkoden (`markRetry`) och hålls
+undan i minnet (`OutboxBackoff`, nyckel databas + rad-id): 1 min efter första försöket, sedan ×4 upp
+till 6 h (`SyncSchedule.OUTBOX_SERVER_ERROR_*`). Det som väntar på raden väntar redan enligt
+`OutboxDao.READY` (`depends_on`, en äldre rad för samma objekt och temp-id:n via `depends_on`), så
+`nextReadyRows` och `nextReadyBatch` hoppar bara över de undanhållna raderna och resten skickas.
+Två egna serverfel i samma tömning avslutar den (RETRY), och en tömning med undanhållna rader kvar
+svarar RETRY så att WorkManager kommer tillbaka. Efter 6 försök (`OUTBOX_SERVER_ERROR_ATTEMPTS`)
+blir raden och det som beror på den FAILED med `http-5xx`, men bara i en tömning där någon annan
+skrivning gick fram; syns som "Serverfel" i Diagnostik (`OutboxHealth`). 502/503/504 och
+nätverksfel avslutar tömningen som förut, och kretsbrytaren gäller som förut. Inget Room-schema
+ändrades: väntetiden ligger i minnet, så efter en omstart försöks raden en gång direkt
+(`attempts` är sparat). Tester: `ServerErrorOutboxTest` (2.6.13 och 2.7.1), `OutboxBackoffTest`.
+
+**"Skicka ändå" (`ServerAccount.sendAnywayVersion`):** i säkert läge för en otestad version inom
+det stödda intervallet (`VersionAssessment.allowsSendAnyway`: QUEUE_PAUSED och 2.6.0 ≤ v < 2.8.0)
+kan användaren skicka utkorgen ändå. Valet sparas i det krypterade kontot som versionen det gäller
+(`SessionRepository.setSendAnyway`), nollas när `refreshServerInfo` ser en annan version och
+behålls vid ny inloggning till samma konto och version. `ActiveSource.Remote.writePolicy` blir SEND
+bara när versionerna är lika (`WritePolicy.withSendAnyway`); DISABLED och äldre versioner påverkas
+aldrig. I UI:t: kortet på `SafeModeInfoScreen` (`SendAnywayState`: risktext, "Skicka ändå…" och en
+bekräftelsedialog; "Tillbaka till säkert läge" när det är valt), bannerns text, och "Skicka först"
+i utloggningsdialogerna. Tester: `SendAnywayTest`, `DefaultAccountRepositoryTest`,
+`ShoppingSyncTest.sendAnywaySendsTheHeldChangesOnlyForItsVersion`, `ShellViewModelTest`,
+`ShellScaffoldTest`, `ServerStatusScreenshotTest` och ATF.
+<!-- /underhall/utkorg -->
+
 <!-- Fas 5 integration-08 -->
 ## Integration av Fas 5 (0.8.0)
 
