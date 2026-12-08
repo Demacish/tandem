@@ -29,7 +29,7 @@ data class VersionAssessment(
 /**
  * The versions this app build was tested against, and the range it supports (plan 3.6).
  *
- * - **Tested**: 2.6.0 to 2.6.15, 2.7.1, 2.7.2 and 2.7.3. The contract tests run against 2.6.13 (the
+ * - **Tested**: 2.6.0 to 2.6.15 and 2.7.1 to 2.7.9. The contract tests run against 2.6.13 (the
  *   baseline) and the nightly watch against 2.6.15, the newest release of every line and `latest`;
  *   2.6.0 to 2.6.15 changed no field the app uses (plan 3.6). 2.7.1: the password login goes
  *   through allauth (`TandoorAuthenticator`), `CookLog.servings` is a decimal, and every other
@@ -37,7 +37,10 @@ data class VersionAssessment(
  *   beyond those. 2.7.3: only the group `user` may create a food, meal type or shopping list (a
  *   guest's nested create gets 400, handled by `NestedCreateRefusal`), and some fields became
  *   read-only with an `_id` field next to them (the app sends `filter_id`); its broken
- *   `PUT /api/recipe/{id}/shopping/` is one the app never calls (BYGGE "Tandoor 2.7.3").
+ *   `PUT /api/recipe/{id}/shopping/` is one the app never calls (BYGGE "Tandoor 2.7.3"). 2.7.4 to
+ *   2.7.9 (BYGGE "Tandoor 2.7.4-2.7.9"): five logins a minute from 2.7.7, only a book's owner adds
+ *   recipes to it from 2.7.9, and from 2.7.9 a storage location's household is read only from
+ *   `household_id`, which the app sends.
  *   **2.7.0 is not tested on purpose**: it refuses every write with a token ("CSRF Failed", fixed
  *   in 2.7.1), so it runs in safe mode. Add a version here when the nightly run
  *   against it is green.
@@ -46,7 +49,7 @@ data class VersionAssessment(
  *   1.x is refused. Newer than the range: reading works, writes are disabled.
  */
 object TandoorVersionTable {
-    val TESTED: List<TandoorVersion> = (0..15).map { TandoorVersion(2, 6, it) } + (1..3).map { TandoorVersion(2, 7, it) }
+    val TESTED: List<TandoorVersion> = (0..15).map { TandoorVersion(2, 6, it) } + (1..9).map { TandoorVersion(2, 7, it) }
 
     /** First version of the supported range (inclusive). */
     val SUPPORTED_FROM: TandoorVersion = TandoorVersion(2, 6, 0)

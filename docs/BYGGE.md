@@ -1699,9 +1699,12 @@ Fas 0, men det dolde resten av sviten. Allt körde på samma SHA, så orsakerna 
   boken delas med får 404 (`SINCE_2_7_9`). Appen lägger bara till i egna böcker. PUT
   `recipe/{id}/shopping/` (500) och lagerplatsen utan hushåll (500) gäller från 2.7.3.
 
-`reviewed-changes.json` ("2.7") har 2.7.9:s skillnader, granskade mot appen. `TandoorVersionTable.TESTED`
-är oförändrad (slutar på 2.7.3): att lägga till 2.7.4–2.7.9 är ägarens beslut. Före det kör en
-2.7.9-server i säkert läge.
+`reviewed-changes.json` ("2.7") har 2.7.9:s skillnader, granskade mot appen.
+
+**2.7.4–2.7.9 i `TESTED` (ägarens beslut 2026-12-08):** bevakningen grön mot 2.7.9 och `latest`
+utan ogranskade skillnader, och Contract grön mot 2.7.4–2.7.8, så `TandoorVersionTable.TESTED`
+slutar på 2.7.9 (`(1..9).map`). `CapabilitiesTest` och `CompatibilityTest` har 2.7.9 som testad och
+2.7.10 som otestad; testerna av säkert läge i `:core:sync` använder 2.7.10.
 <!-- /underhall/tandoor-279 -->
 
 <!-- Fas 5 integration-08 -->

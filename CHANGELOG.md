@@ -39,6 +39,15 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 - Tandoor 2.7.3 räknas nu som testad: ändringar skickas som vanligt i stället för att vänta i
   säkert läge.
 
+**Tandoor 2.7.4–2.7.9**
+
+- Tandoor 2.7.4 till 2.7.9 räknas nu som testade, så ändringar skickas som vanligt i stället för
+  att vänta i säkert läge.
+- Med Tandoor 2.7.9 gick det inte att lägga till förvaringsplatser i skafferiet: Tandoor läser nu
+  hushållet bara från ett eget fält, som Tandem nu skickar (äldre versioner fungerar som förut).
+- Från 2.7.9 kan bara ägaren lägga till recept i en delad receptbok. Tandem skriver bara till dina
+  egna böcker och berörs inte.
+
 ## [0.9.0] – 2026-11-15
 
 Fas 5, tredje och sista delen: Till hands. Receptinkorgen samlar nya recept från din egen
