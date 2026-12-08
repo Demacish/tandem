@@ -51,8 +51,9 @@ data class VersionAssessment(
  *   1.x is refused. Newer than the range: reading works, writes are disabled.
  */
 object TandoorVersionTable {
-    // One line on purpose: contract-tests/watch/discover.py reads the tested versions from it.
-    @Suppress("ktlint:standard:max-line-length")
+    // One line on purpose (longer than ktlint allows): contract-tests/watch/discover.py reads the
+    // tested versions from this line only.
+    @Suppress("ktlint")
     val TESTED: List<TandoorVersion> = (0..15).map { TandoorVersion(2, 6, it) } + (1..3).map { TandoorVersion(2, 7, it) } + (5..9).map { TandoorVersion(2, 7, it) }
 
     /** First version of the supported range (inclusive). */
