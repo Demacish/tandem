@@ -114,6 +114,9 @@ enum class OutboxProblem {
     SERVER_ERROR,
     CIRCUIT_BREAKER,
     CONFLICT,
+
+    /** The account may not make this change: a guest account, or Tandoor refused it with a 403 (#42). */
+    NOT_ALLOWED,
     OTHER,
 }
 

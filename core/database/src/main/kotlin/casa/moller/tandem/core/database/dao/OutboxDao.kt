@@ -102,8 +102,58 @@ abstract class OutboxDao {
         retryFailed(id)
     }
 
+    /**
+     * "Försök igen" in "Väntande ändringar": the FAILED rows [ids] of [accountId] go back in the queue
+     * with the chain they failed in (the topmost FAILED row they wait for and every FAILED row that
+     * waits for it). Returns the ids requeued.
+     *
+     * `attempts` drops to at most 1 instead of 0: the server-error budget starts over, but a row that
+     * was sent before keeps saying so, so a CREATE still looks for a lost answer before it posts again
+     * and later changes do not merge into it as if it never left the phone.
+     */
+    @Transaction
+    open suspend fun retryRefused(accountId: String, ids: List<Long>): List<Long> {
+        val roots = ids.mapNotNull { rootOfFailed(it) }.distinct()
+        val chain = mutableListOf<Long>()
+        var level = roots
+        while (level.isNotEmpty()) {
+            chain += level
+            level = getDependents(level).filter { it !in chain }
+        }
+        val requeued = getRows(chain).filter { it.accountId == accountId && it.state == OutboxState.FAILED }.map { it.id }
+        if (requeued.isNotEmpty()) requeueFailed(requeued)
+        return requeued
+    }
+
+    /** The topmost FAILED row that FAILED row [id] (transitively) waits for, [id] itself when none; null when [id] is not FAILED. */
+    private suspend fun rootOfFailed(id: Long): Long? {
+        var row = get(id)?.takeIf { it.state == OutboxState.FAILED } ?: return null
+        val seen = mutableSetOf(row.id)
+        var parent = failedParentOf(row, seen)
+        while (parent != null) {
+            seen += parent.id
+            row = parent
+            parent = failedParentOf(row, seen)
+        }
+        return row.id
+    }
+
+    private suspend fun failedParentOf(row: OutboxEntity, seen: Set<Long>): OutboxEntity? =
+        row.dependsOn?.let { get(it) }?.takeIf { it.state == OutboxState.FAILED && it.id !in seen }
+
+    /** Number of rows that need the user ("Behöver åtgärd", the "Stopped changes" banner). */
+    @Query("SELECT COUNT(*) FROM outbox WHERE account_id = :accountId AND state = 'FAILED'")
+    abstract fun observeFailedCount(accountId: String): Flow<Int>
+
+    /** Every row of the account in send order, once. */
+    @Query("SELECT * FROM outbox WHERE account_id = :accountId ORDER BY id")
+    abstract suspend fun getAll(accountId: String): List<OutboxEntity>
+
     @Query("UPDATE outbox SET state = 'PENDING', last_error = NULL WHERE state = 'FAILED' AND id IN (:ids)")
     abstract suspend fun resetFailed(ids: List<Long>)
+
+    @Query("UPDATE outbox SET state = 'PENDING', last_error = NULL, attempts = MIN(attempts, 1) WHERE state = 'FAILED' AND id IN (:ids)")
+    abstract suspend fun requeueFailed(ids: List<Long>)
 
     @Query("UPDATE outbox SET payload = :payload, attempts = 0 WHERE id = :id")
     abstract suspend fun resetRefusedCreate(id: Long, payload: String)

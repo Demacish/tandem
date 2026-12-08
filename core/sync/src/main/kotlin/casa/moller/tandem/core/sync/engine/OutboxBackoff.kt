@@ -9,6 +9,10 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Utkorg (underhåll 2026-12): outbox rows the server answered with an error of their own (a 5xx
@@ -26,17 +30,33 @@ internal class OutboxBackoff @Inject constructor(private val clock: SyncClock) {
     private data class Key(val kind: DatabaseKind, val id: Long)
 
     private val until = ConcurrentHashMap<Key, Long>()
+    private val version = MutableStateFlow(0L)
+
+    /** Grows whenever a row is held back or let go, for "Väntande ändringar" (it shows [heldUntil]). */
+    val changes: StateFlow<Long> = version.asStateFlow()
 
     /** Row [id] of [kind] failed on its [attempt]-th try: it is held back for [delayAfter] ([attempt]); returns that delay. */
     fun hold(kind: DatabaseKind, id: Long, attempt: Int): Duration {
         val delay = delayAfter(attempt)
         until[Key(kind, id)] = clock.elapsedMillis() + delay.inWholeMilliseconds
+        version.update { it + 1 }
         return delay
     }
 
     /** Row [id] of [kind] is not held back any more (it was refused, or is gone). */
     fun release(kind: DatabaseKind, id: Long) {
-        until.remove(Key(kind, id))
+        if (until.remove(Key(kind, id)) != null) version.update { it + 1 }
+    }
+
+    /** "Synka nu" in "Väntande ändringar": every held row of [kind] may go at once. */
+    fun clear(kind: DatabaseKind) {
+        if (until.keys.removeIf { it.kind == kind }) version.update { it + 1 }
+    }
+
+    /** [kind]'s rows held back right now, each with the [SyncClock.elapsedMillis] at which it may go again. */
+    fun heldUntil(kind: DatabaseKind): Map<Long, Long> {
+        val now = clock.elapsedMillis()
+        return until.entries.filter { it.key.kind == kind && it.value > now }.associate { it.key.id to it.value }
     }
 
     /** The ids of [kind]'s rows that are held back right now. */
