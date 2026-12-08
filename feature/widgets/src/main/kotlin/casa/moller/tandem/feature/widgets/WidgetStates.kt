@@ -162,7 +162,7 @@ data class WeekWidgetState(val days: List<Day> = emptyList(), val signedIn: Bool
 
     /** What the widget lists: every day ([wholeWeek]) or only today and tomorrow, each day under its heading. */
     fun lines(wholeWeek: Boolean): List<Line> = days.take(if (wholeWeek) DAYS else COMPACT_DAYS).flatMap { day ->
-        listOf(Line.Heading(day.date, day.offset)) + if (day.meals.isEmpty()) {
+        listOf<Line>(Line.Heading(day.date, day.offset)) + if (day.meals.isEmpty()) {
             listOf(Line.Unplanned(day.date))
         } else {
             day.meals.take(MAX_MEALS_PER_DAY).mapIndexed { index, meal -> Line.Planned(day.date, index, meal) }
@@ -178,7 +178,9 @@ data class WeekWidgetState(val days: List<Day> = emptyList(), val signedIn: Bool
 
         fun of(week: MealPlanWeek, signedIn: Boolean = true, locked: Boolean = false): WeekWidgetState = when {
             locked -> WeekWidgetState(signedIn = signedIn, locked = true)
+
             !signedIn -> WeekWidgetState(signedIn = false)
+
             else -> WeekWidgetState(
                 days = week.days.take(DAYS).mapIndexed { offset, day ->
                     Day(

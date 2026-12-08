@@ -201,7 +201,9 @@ private fun RowScope.MealTitle(text: String) {
 /** "I dag", "I morgon", then "Onsdag 10 dec." in the app's language. */
 internal fun dayHeading(context: Context, date: LocalDate, offset: Int, locale: Locale): String = when (offset) {
     0 -> context.getString(R.string.widget_week_today)
+
     1 -> context.getString(R.string.widget_week_tomorrow)
+
     else -> DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DAY_SKELETON), locale)
         .format(date.toJavaLocalDate())
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
