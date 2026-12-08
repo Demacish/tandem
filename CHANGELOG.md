@@ -6,6 +6,13 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+## [0.10.0] – 2026-12-08
+
+Receptet som tabell, stöd för Tandoor upp till 2.7.9 och en utkorg som inte fastnar på ett
+serverfel. Det här är den första versionen som släpps sedan 0.6.0, så den innehåller också allt i
+0.7.0 "I köket", 0.8.0 "På språng" och 0.9.0 "Till hands" (se
+[CHANGELOG.md](https://github.com/Demacish/tandem/blob/main/CHANGELOG.md)).
+
 **Receptet som tabell**
 
 - Under "Gör så här" kan du välja **Tabell** i stället för **Lista**. Ingredienserna står då i en

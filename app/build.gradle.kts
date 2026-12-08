@@ -49,8 +49,8 @@ android {
 
     defaultConfig {
         applicationId = "casa.moller.tandem"
-        versionCode = 11
-        versionName = "0.9.0"
+        versionCode = 12
+        versionName = "0.10.0"
     }
 
     buildFeatures {
