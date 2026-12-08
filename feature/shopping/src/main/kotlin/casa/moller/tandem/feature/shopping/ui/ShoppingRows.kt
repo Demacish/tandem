@@ -76,6 +76,9 @@ internal class RowActions(val onToggle: (() -> Unit)? = null, val onLater: (() -
  *
  * Fas 5 (plan §8.2): a [MergedShoppingRow] may stand for several entries of the same food ("5 dl +
  * 1 st grädde", every recipe it came from); TalkBack also hears how many rows it merges.
+ *
+ * [detail] is the small text under the food: the recipes it came from, or (per recipe, where the
+ * section is the recipe) its aisle.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -88,15 +91,16 @@ internal fun ShoppingEntryRow(
     modifier: Modifier = Modifier,
     large: Boolean = false,
     minHeight: Dp = TandemTheme.sizes.kitchenTouchTarget,
+    detail: String? = recipeLabel(row),
 ) {
     val quantity = format.quantity(row)
     val food = format.food(row)
-    val label = row.recipeNames.joinToString(", ").takeIf { it.isNotBlank() }
+    val label = detail?.takeIf { it.isNotBlank() }
     val merged = if (row.isMerged) pluralStringResource(R.plurals.shopping_row_merged, row.entries.size, row.entries.size) else null
     val description = buildList {
         add(listOfNotNull(quantity, food).joinToString(" "))
         add(categoryName)
-        label?.let(::add)
+        label?.takeIf { it != categoryName }?.let(::add)
         merged?.let(::add)
         if (delayed) add(stringResource(R.string.shopping_row_later))
         if (row.pending) add(stringResource(R.string.shopping_row_pending))
@@ -210,6 +214,9 @@ internal fun ShoppingEntryRow(
         }
     }
 }
+
+/** The recipes and meals a row came from, "Potatisgratäng, Kladdkaka"; null for a row added by hand. */
+internal fun recipeLabel(row: MergedShoppingRow): String? = row.recipeNames.joinToString(", ").takeIf { it.isNotBlank() }
 
 /** The round check mark: an empty ring when open, a filled check when checked (never colour alone). */
 @Composable

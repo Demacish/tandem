@@ -3,6 +3,7 @@ package casa.moller.tandem.core.testing.data
 import casa.moller.tandem.core.data.shopping.ShoppingViewPreferences
 import casa.moller.tandem.core.data.shopping.UnitConversionRepository
 import casa.moller.tandem.core.model.shopping.ConversionUnit
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.model.shopping.UnitConversionRule
 import casa.moller.tandem.core.model.shopping.UnitConversions
 import kotlinx.coroutines.flow.Flow
@@ -17,14 +18,24 @@ class FakeUnitConversionRepository(initial: UnitConversions = UnitConversions.NO
     override fun observeConversions(): Flow<UnitConversions> = conversions
 }
 
-/** [ShoppingViewPreferences] in memory (rows by default). */
-class FakeShoppingViewPreferences(grid: Boolean = false) : ShoppingViewPreferences {
+/** [ShoppingViewPreferences] in memory (rows by aisle by default). */
+class FakeShoppingViewPreferences(
+    grid: Boolean = false,
+    groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE,
+) : ShoppingViewPreferences {
     val grid = MutableStateFlow(grid)
+    val grouping = MutableStateFlow(groupBy)
 
     override val gridView: Flow<Boolean> = this.grid
 
     override suspend fun setGridView(enabled: Boolean) {
         grid.value = enabled
+    }
+
+    override val groupBy: Flow<ShoppingGroupBy> = grouping
+
+    override suspend fun setGroupBy(groupBy: ShoppingGroupBy) {
+        grouping.value = groupBy
     }
 }
 

@@ -233,6 +233,29 @@ class ShoppingAccessibilityTest {
     @Test
     fun storeModeMerged() = check(ShoppingShot.STORE_MODE_MERGED)
 
+    // "Per recept": the recipe cards with day and servings, rows that name their aisle.
+
+    @Test
+    fun listByRecipe() = check(ShoppingShot.LIST_BY_RECIPE)
+
+    @Test
+    fun listByRecipeDark() = check(ShoppingShot.LIST_BY_RECIPE, darkTheme = true)
+
+    @Test
+    @Config(qualifiers = "w412dp-h3600dp-port-xhdpi")
+    fun listByRecipeFontScale2() = check(ShoppingShot.LIST_BY_RECIPE, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun listByRecipeTablet() = check(ShoppingShot.LIST_BY_RECIPE)
+
+    @Test
+    @Config(qualifiers = TABLET_PORTRAIT)
+    fun listByRecipeTabletPortraitDark() = check(ShoppingShot.LIST_BY_RECIPE, darkTheme = true)
+
+    @Test
+    fun gridByRecipe() = check(ShoppingShot.GRID_BY_RECIPE)
+
     private fun check(shot: ShoppingShot, darkTheme: Boolean = false, fontScale: Float = 1f, chrome: AppChrome = AppChrome()) {
         composeRule.setContent {
             ShoppingTestTheme(darkTheme = darkTheme, fontScale = fontScale, chrome = chrome) { shot.content() }

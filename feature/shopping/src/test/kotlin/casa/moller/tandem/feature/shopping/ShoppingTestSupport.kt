@@ -9,6 +9,7 @@ import casa.moller.tandem.core.domain.shopping.UnitConverter
 import casa.moller.tandem.core.model.shopping.Aisle
 import casa.moller.tandem.core.model.shopping.ShoppingEntry
 import casa.moller.tandem.core.model.shopping.ShoppingFood
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.model.shopping.ShoppingHistoryItem
 import casa.moller.tandem.core.model.shopping.ShoppingList
 import casa.moller.tandem.core.model.shopping.ShoppingRecipeLabel
@@ -22,6 +23,7 @@ import casa.moller.tandem.core.ui.navigation.AppChrome
 import casa.moller.tandem.core.ui.navigation.LocalAppChrome
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlinx.datetime.LocalDate
 
 /** Device configurations of the screenshot and accessibility tests (plan 6.5). */
 internal object Devices {
@@ -96,6 +98,13 @@ internal object ShoppingSamples {
     val mergedEntries = entries + listOf(creamGrams, creamCarton, milkMore, eggsMore)
     val conversions: UnitConversions = SampleConversions.conversions
 
+    // "Per recept": the gratin is planned for Tuesday 18 January (meal 21), the cake was put on the
+    // list from its recipe without a meal. Grädde stays three rows: one per recipe and one by hand.
+    val gratinTuesday = gratin.copy(mealPlanId = 21, mealDate = LocalDate(2000, 1, 18))
+    val byRecipeEntries = mergedEntries.map { entry ->
+        if (entry.recipe?.listRecipeId == gratin.listRecipeId) entry.copy(recipe = gratinTuesday) else entry
+    }
+
     val history = listOf(
         ShoppingHistoryItem(101, "havregryn", amount = 1.0, unitName = "paket", completedAt = now - 20.days),
         ShoppingHistoryItem(102, "bananer", amount = 6.0, completedAt = now - 20.days),
@@ -114,6 +123,7 @@ internal object ShoppingSamples {
         householdMissing: Boolean = false,
         conversions: UnitConversions = UnitConversions.NONE,
         gridView: Boolean = false,
+        groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE,
     ): ShoppingUiState = ShoppingUiState(
         loading = false,
         readOnly = readOnly,
@@ -123,13 +133,14 @@ internal object ShoppingSamples {
         supermarkets = supermarkets,
         store = store,
         categories = categories,
-        grouped = ShoppingGrouping.group(entries, categories, store, now, UnitConverter(conversions)),
+        grouped = ShoppingGrouping.group(entries, categories, store, now, UnitConverter(conversions), groupBy),
         pendingCount = pendingCount,
         syncNotice = syncNotice,
         checkedExpanded = checkedExpanded,
         add = AddItemState(recent = history.map { it.foodName }),
         history = history,
         gridView = gridView,
+        groupBy = groupBy,
     )
 
     fun storeModeState(

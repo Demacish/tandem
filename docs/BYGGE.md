@@ -1141,6 +1141,36 @@ kräver inloggning och går inte att visa med bildladdaren), den öppnas på web
 skapas på webben. Cirkelkollen ser bara recept vars steg är lagrade.
 <!-- /Fas 4 redigeraren som webben -->
 
+<!-- per recept -->
+## Inköpslistan per recept (`:feature:shopping`, `:core:model`, `:core:datastore`, `:core:sync`, `:core:database`, forslag/inkop-per-recept)
+
+Förebild: Norish "View mode: By Store / By Recipe". **Bara vyn:** posterna på servern ändras inte och
+Room är kvar på samma schema (en ny fråga, ingen ny kolumn).
+
+- **Valet** (`ShoppingGroupBy.AISLE`/`RECIPE` i `:core:model`): "Visa per recept"/"Visa per avdelning"
+  i listans meny (`ShoppingAction.ToggleGroupBy`, även för gäster). Sparas per konto som rutnätet:
+  `ShoppingViewPreferences.groupBy` (`DefaultShoppingViewPreferences`), en egen strängmängd
+  `recipe_accounts` i `shopping_view.preferences_pb` (`ShoppingViewStore.observeByRecipe`); konton som
+  lämnat telefonen rensas ur båda mängderna. Butiksläget grupperar alltid per avdelning.
+- **Dagen:** `ShoppingRecipeLabel.mealDate` kommer från den lagrade matsedeln
+  (`ShoppingDao.observeMealDates`: `meal_plan.from_date` för måltider som listrecept eller poster pekar
+  på), så den följer en flyttad måltid utan ny läsning och fungerar offline. En måltid utanför det
+  lagrade fönstret har ingen dag.
+- **Grupperingen** (`ShoppingGrouping.group(..., groupBy)`): ett avsnitt per listrecept
+  (`ShoppingSection.recipe`, nyckeln `recipe-<id>`; samma recept två dagar blir två avsnitt), måltider
+  efter dag, sedan recept utan måltid efter namn, sist "Övrigt" (`recipe-none`, `isOther`, över båda
+  kolumnerna på surfplattan). Inom ett avsnitt butikens gångordning och sedan namnet. Sammanslagningen
+  sker per avsnitt, och i "Köp senare"/"Avbockat" bara inom samma listrecept, så samma vara slås
+  aldrig ihop mellan recept. "Bocka av alla" och delningstexten följer avsnitten.
+- **Skärmen:** receptkortets rubrik är receptet, raden under "Tisdag 18 januari · 4 portioner · 2
+  varor" (`recipeSectionDetail`, dagen som i matsedeln); en rad visar sin avdelning i stället för
+  receptet, och TalkBack säger avdelningen en gång.
+- **Tester:** `PerRecipeGroupingTest`, `PerRecipeViewModelTest`, `PerRecipeScreenTest`,
+  `PerRecipeSyncTest` (`:core:sync`), `PreferencesShoppingViewStoreTest`, ATF och referensbilder
+  (`ShoppingShot.LIST_BY_RECIPE`, `GRID_BY_RECIPE`: `*_shopping_by_recipe_*`,
+  `phone_shopping_grid_by_recipe_light_sv`).
+<!-- /per recept -->
+
 <!-- Fas 5 läge -->
 ## Fas 5 – läge (0.7.0 "I köket" och framåt)
 

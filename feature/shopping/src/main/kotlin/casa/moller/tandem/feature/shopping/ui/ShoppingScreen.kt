@@ -77,12 +77,15 @@ import casa.moller.tandem.core.designsystem.icon.ExpandMore
 import casa.moller.tandem.core.designsystem.icon.GridView
 import casa.moller.tandem.core.designsystem.icon.History
 import casa.moller.tandem.core.designsystem.icon.MoreVert
+import casa.moller.tandem.core.designsystem.icon.Restaurant
 import casa.moller.tandem.core.designsystem.icon.Share
+import casa.moller.tandem.core.designsystem.icon.Sort
 import casa.moller.tandem.core.designsystem.icon.Sync
 import casa.moller.tandem.core.designsystem.icon.TandemIcons
 import casa.moller.tandem.core.designsystem.icon.ViewAgenda
 import casa.moller.tandem.core.designsystem.theme.TandemTheme
 import casa.moller.tandem.core.domain.shopping.MergedShoppingRow
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.ui.EmptyState
 import casa.moller.tandem.core.ui.LoadingState
 import casa.moller.tandem.core.ui.diagnostics.ReportContentReady
@@ -299,6 +302,16 @@ private fun TopBarActions(state: ShoppingUiState, onAction: (ShoppingAction) -> 
                 onAction(ShoppingAction.ToggleGrid)
             },
         )
+        // "Per recept" (Norish's "By Recipe"): by aisle or one section per recipe, remembered per account.
+        val byRecipe = state.groupBy == ShoppingGroupBy.RECIPE
+        DropdownMenuItem(
+            text = { Text(stringResource(if (byRecipe) R.string.shopping_group_by_aisle else R.string.shopping_group_by_recipe)) },
+            leadingIcon = { Icon(if (byRecipe) TandemIcons.Sort else TandemIcons.Restaurant, contentDescription = null) },
+            onClick = {
+                menuOpen = false
+                onAction(ShoppingAction.ToggleGroupBy)
+            },
+        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.shopping_store_mode_title)) },
             leadingIcon = { Icon(TandemIcons.ShoppingCart, contentDescription = null) },
@@ -341,7 +354,9 @@ private fun ShoppingList(
     val horizontal = if (phone) spacing.screenHorizontal else spacing.xl
     val categoryNames = remember(state.categories) { state.categories.associate { it.id to it.name } }
     val other = stringResource(R.string.shopping_other_category)
-    val categoryOf: (MergedShoppingRow) -> String = { row -> row.first.food.categoryId?.let(categoryNames::get) ?: other }
+    val unnamedRecipe = stringResource(R.string.shopping_recipe_unnamed)
+    val aisleOf: (MergedShoppingRow) -> String? = { row -> row.first.food.categoryId?.let(categoryNames::get) }
+    val categoryOf: (MergedShoppingRow) -> String = { row -> aisleOf(row) ?: other }
     BoxWithConstraints(modifier = modifier) {
         val columns = if (maxWidth >= TwoColumnMinWidth) 2 else 1
         val grouped = state.grouped
@@ -401,22 +416,29 @@ private fun ShoppingList(
                 }
             }
             grouped.sections.forEachIndexed { index, section ->
-                // "Övrigt" (no or an unknown aisle) comes last across both columns, so the masonry
-                // never puts it before an aisle of the store (fix-ui).
-                val span = if (section.name == null) StaggeredGridItemSpan.FullLine else null
+                // "Övrigt" (no or an unknown aisle, or per recipe no recipe) comes last across both
+                // columns, so the masonry never puts it before an aisle of the store (fix-ui).
+                val span = if (section.isOther) StaggeredGridItemSpan.FullLine else null
                 item(key = section.key, span = span) {
-                    val title = section.name ?: other
+                    val recipe = section.recipe
+                    val title = section.name ?: if (recipe != null) unnamedRecipe else other
                     val checkAll = { onAction(ShoppingAction.CheckSection(section.key)) }
                     AisleCard(
                         section = section,
                         title = title,
                         onCheckAll = if (state.canEdit && section.rows.size > 1) checkAll else null,
+                        detail = recipe?.let { recipeSectionDetail(it, format) },
                         modifier = Modifier
                             .testTag(shoppingSectionTag(section.key))
                             // TalkBack follows the walking order, whichever column a card lands in.
                             .semantics { traversalIndex = index.toFloat() },
                     ) {
-                        SectionRows(state, section.rows, format, { title }, delayed = false, onAction = onAction)
+                        if (section.byRecipe) {
+                            // Per recipe the card is the recipe: a row names its aisle instead.
+                            SectionRows(state, section.rows, format, categoryOf, delayed = false, onAction = onAction, detailOf = aisleOf)
+                        } else {
+                            SectionRows(state, section.rows, format, { title }, delayed = false, onAction = onAction)
+                        }
                     }
                 }
             }
@@ -477,7 +499,8 @@ private const val TRAVERSAL_NOTICES = -1f
 
 /**
  * The rows of one card: rows, or (Fas 5, plan §8.2) the grid of large tiles. Keyed: a row's swipe
- * state never passes to the row that moves into its place.
+ * state never passes to the row that moves into its place. [detailOf] is a row's small text (its
+ * recipes, or per recipe its aisle).
  */
 @Composable
 private fun SectionRows(
@@ -487,6 +510,7 @@ private fun SectionRows(
     categoryOf: (MergedShoppingRow) -> String,
     delayed: Boolean,
     onAction: (ShoppingAction) -> Unit,
+    detailOf: (MergedShoppingRow) -> String? = ::recipeLabel,
 ) {
     if (state.gridView) {
         ShoppingTiles(
@@ -499,7 +523,14 @@ private fun SectionRows(
     } else {
         rows.forEach { row ->
             key(row.id) {
-                ShoppingEntryRow(row, format, categoryOf(row), delayed = delayed, actions = rememberRowActions(state, row, onAction))
+                ShoppingEntryRow(
+                    row,
+                    format,
+                    categoryOf(row),
+                    delayed = delayed,
+                    actions = rememberRowActions(state, row, onAction),
+                    detail = detailOf(row),
+                )
             }
         }
     }

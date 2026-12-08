@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Per recept": the list grouped by the recipe or meal each item came from. -->
+    <string name="shopping_group_by_recipe">Group by recipe</string>
+    <string name="shopping_group_by_aisle">Group by aisle</string>
+    <string name="shopping_recipe_unnamed">Recipe</string>
+    <plurals name="shopping_recipe_servings">
+        <item quantity="one">%s serving</item>
+        <item quantity="other">%s servings</item>
+    </plurals>
+</resources>

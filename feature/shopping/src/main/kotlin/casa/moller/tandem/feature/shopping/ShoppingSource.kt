@@ -12,6 +12,7 @@ import casa.moller.tandem.core.model.account.SpacePermissions
 import casa.moller.tandem.core.model.preferences.UserPreferences
 import casa.moller.tandem.core.model.shopping.ShoppingEntry
 import casa.moller.tandem.core.model.shopping.ShoppingFilter
+import casa.moller.tandem.core.model.shopping.ShoppingGroupBy
 import casa.moller.tandem.core.model.shopping.ShoppingList
 import casa.moller.tandem.core.model.shopping.Supermarket
 import casa.moller.tandem.core.model.shopping.SupermarketCategory
@@ -51,7 +52,8 @@ internal data class ShoppingSnapshot(
     val pause: SyncPause?,
     val converter: UnitConverter = ShoppingGrouping.NO_CONVERSIONS,
 ) {
-    fun grouped(): GroupedShopping = ShoppingGrouping.group(entries, categories, store, now, converter)
+    fun grouped(groupBy: ShoppingGroupBy = ShoppingGroupBy.AISLE): GroupedShopping =
+        ShoppingGrouping.group(entries, categories, store, now, converter, groupBy)
 }
 
 /**

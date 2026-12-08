@@ -17,7 +17,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-// Fas 5 (lane handla, plan §8.2): the grid on the shopping list is remembered per account.
+// Fas 5 (lane handla, plan §8.2): the grid on the shopping list is remembered per account, and so is
+// "Per recept".
 @RunWith(AndroidJUnit4::class)
 class PreferencesShoppingViewStoreTest {
     @get:Rule
@@ -67,8 +68,31 @@ class PreferencesShoppingViewStoreTest {
     }
 
     @Test
+    fun perRecipeIsPerAccountBesideTheGridAndForgottenWithTheAccount() = runTest {
+        open().apply {
+            setByRecipe("a", true)
+            setGrid("b", true)
+        }
+        scopes.closeAll()
+
+        val store = open()
+        assertTrue(store.observeByRecipe("a").first())
+        assertFalse(store.observeGrid("a").first())
+        assertFalse(store.observeByRecipe("b").first())
+        assertTrue(store.observeGrid("b").first())
+        store.retainOnly(setOf("b"))
+        assertFalse(store.observeByRecipe("a").first())
+        assertTrue(store.observeGrid("b").first())
+        store.setByRecipe("b", true)
+        store.setByRecipe("b", false)
+        assertFalse(store.observeByRecipe("b").first())
+    }
+
+    @Test
     fun aCorruptFileReadsAsRows() = runTest {
         file.writeBytes(byteArrayOf(0x7f, 0x01, 0x02, 0x03))
-        assertFalse(open().observeGrid("a").first())
+        val store = open()
+        assertFalse(store.observeGrid("a").first())
+        assertFalse(store.observeByRecipe("a").first())
     }
 }

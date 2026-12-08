@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * [ShoppingViewStore] on a Preferences DataStore: one string set with the accounts that show the
- * grid. A corrupt file is replaced by an empty one (the list falls back to rows).
+ * grid, one with those that group per recipe. A corrupt file is replaced by an empty one (the list
+ * falls back to rows by aisle).
  */
 internal class PreferencesShoppingViewStore(private val dataStore: DataStore<Preferences>) : ShoppingViewStore {
 
@@ -32,9 +33,21 @@ internal class PreferencesShoppingViewStore(private val dataStore: DataStore<Pre
         preferences[Keys.GRID_ACCOUNTS] = if (enabled) accounts + accountId else accounts - accountId
     }
 
+    override fun observeByRecipe(accountId: String): Flow<Boolean> = dataStore.data
+        .map { accountId in it[Keys.RECIPE_ACCOUNTS].orEmpty() }
+        .resubscribeOnFailure(fallback = false)
+        .distinctUntilChanged()
+
+    override suspend fun setByRecipe(accountId: String, enabled: Boolean) = write { preferences ->
+        val accounts = preferences[Keys.RECIPE_ACCOUNTS].orEmpty()
+        preferences[Keys.RECIPE_ACCOUNTS] = if (enabled) accounts + accountId else accounts - accountId
+    }
+
     override suspend fun retainOnly(accountIds: Set<String>) = write { preferences ->
-        val accounts = preferences[Keys.GRID_ACCOUNTS].orEmpty()
-        if (!accountIds.containsAll(accounts)) preferences[Keys.GRID_ACCOUNTS] = accounts intersect accountIds
+        for (key in listOf(Keys.GRID_ACCOUNTS, Keys.RECIPE_ACCOUNTS)) {
+            val accounts = preferences[key].orEmpty()
+            if (!accountIds.containsAll(accounts)) preferences[key] = accounts intersect accountIds
+        }
     }
 
     private suspend fun write(block: (MutablePreferences) -> Unit) {
@@ -47,6 +60,9 @@ internal class PreferencesShoppingViewStore(private val dataStore: DataStore<Pre
 
     internal object Keys {
         val GRID_ACCOUNTS = stringSetPreferencesKey("grid_accounts")
+
+        /** The accounts that group the list per recipe ("Per recept"). */
+        val RECIPE_ACCOUNTS = stringSetPreferencesKey("recipe_accounts")
     }
 
     companion object {

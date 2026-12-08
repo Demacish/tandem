@@ -1,5 +1,6 @@
 package casa.moller.tandem.feature.shopping.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -28,9 +31,15 @@ import casa.moller.tandem.core.designsystem.component.TandemTextButton
 import casa.moller.tandem.core.designsystem.icon.ExpandMore
 import casa.moller.tandem.core.designsystem.icon.TandemIcons
 import casa.moller.tandem.core.designsystem.theme.TandemTheme
+import casa.moller.tandem.core.model.shopping.ShoppingRecipeLabel
 import casa.moller.tandem.core.ui.layout.LabelRow
 import casa.moller.tandem.feature.shopping.R
+import casa.moller.tandem.feature.shopping.ShoppingFormat
 import casa.moller.tandem.feature.shopping.ShoppingSection
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 
 /** Test tag of an aisle card: `shopping:section:<key>`. */
 fun shoppingSectionTag(key: String): String = "shopping:section:$key"
@@ -49,7 +58,8 @@ internal fun SectionSurface(modifier: Modifier = Modifier, content: @Composable 
 
 /**
  * One aisle: its name (a heading), how many items, "Bocka av alla" when [onCheckAll] is set, and
- * the rows.
+ * the rows. Per recipe the heading is the recipe and [detail] says the meal's day and the servings
+ * before the count ("Tisdag 18 januari · 4 portioner · 2 varor").
  */
 @Composable
 internal fun AisleCard(
@@ -57,6 +67,7 @@ internal fun AisleCard(
     title: String,
     onCheckAll: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    detail: String? = null,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     SectionSurface(modifier = modifier) {
@@ -81,8 +92,9 @@ internal fun AisleCard(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.semantics { heading() },
                         )
+                        val count = pluralStringResource(R.plurals.shopping_section_count, section.rows.size, section.rows.size)
                         Text(
-                            text = pluralStringResource(R.plurals.shopping_section_count, section.rows.size, section.rows.size),
+                            text = listOfNotNull(detail, count).joinToString(DETAIL_SEPARATOR),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -103,6 +115,29 @@ internal fun AisleCard(
         rows()
     }
 }
+
+/**
+ * "Per recept": what a recipe section says before its count, the meal's day when the recipe is
+ * planned ("Tisdag 18 januari", "Tuesday, January 18") and the servings on the list ("4 portioner").
+ */
+@Composable
+internal fun recipeSectionDetail(recipe: ShoppingRecipeLabel, format: ShoppingFormat): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val day = remember(locale, recipe.mealDate) { recipe.mealDate?.let { fullDay(it, locale) } }
+    val servings = recipe.servings
+    val quantity = if (servings % 1.0 == 0.0 && servings < Int.MAX_VALUE) servings.toInt() else Int.MAX_VALUE
+    val servingsText = pluralStringResource(R.plurals.shopping_recipe_servings, quantity, format.amount(servings) ?: "0")
+    return listOfNotNull(day, servingsText).joinToString(DETAIL_SEPARATOR)
+}
+
+/** "Tisdag 18 januari" / "Tuesday, January 18": the day in the user's language, as the meal plan writes it. */
+private fun fullDay(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale)
+        .format(date.toJavaLocalDate())
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+
+/** Between a section's details and its count. */
+private const val DETAIL_SEPARATOR = " · "
 
 /**
  * "Köp senare (2)" or "Avbockat (5)": a heading that folds the rows away (the checked section
