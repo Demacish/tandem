@@ -21,7 +21,7 @@
     <string name="ui_safe_mode_send_anyway_confirm_title">Skicka ändringar ändå?</string>
     <string name="ui_safe_mode_send_anyway_confirm_body">Väntande och nya ändringar skickas till den här Tandoor-versionen, som Tandem inte har testats med. Sparas något fel kan du behöva rätta det i Tandoors webbgränssnitt.</string>
     <string name="ui_safe_mode_send_anyway_confirm">Skicka ändå</string>
-    <string name="ui_safe_mode_send_anyway_cancel">Avbryt</string>
+    <string name="ui_safe_mode_send_anyway_keep">Behåll säkert läge</string>
     <string name="ui_safe_mode_sending_title">Ändringar skickas ändå</string>
     <string name="ui_safe_mode_sending_body">Du har valt att skicka ändringar till den här otestade Tandoor-versionen. Valet upphör av sig självt när servern visar en annan version.</string>
     <string name="ui_safe_mode_sending_stop">Tillbaka till säkert läge</string>

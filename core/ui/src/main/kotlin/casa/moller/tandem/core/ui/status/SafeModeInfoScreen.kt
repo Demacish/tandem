@@ -200,7 +200,10 @@ private fun QueuedFact() {
     )
 }
 
-/** Utkorg: the confirmation before "Send anyway", with the risk once more. */
+/**
+ * Utkorg: the confirmation before "Send anyway", with the risk once more. Keeping safe mode is the
+ * recommended choice (primary button); "Send anyway" is the secondary one.
+ */
 @Composable
 private fun SendAnywayDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -208,17 +211,17 @@ private fun SendAnywayDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         icon = { Icon(imageVector = TandemIcons.Warning, contentDescription = null) },
         title = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_title)) },
         text = { Text(stringResource(R.string.ui_safe_mode_send_anyway_confirm_body)) },
-        // The design system's buttons, as in the logout dialog: a text button's colour is too light on the dialog.
+        // The design system's buttons (a text button's colour is too light on the dialog, ATF).
         confirmButton = {
-            TandemPrimaryButton(
+            TandemSecondaryButton(
                 text = stringResource(R.string.ui_safe_mode_send_anyway_confirm),
                 onClick = onConfirm,
                 size = TandemButtonSize.Small,
             )
         },
         dismissButton = {
-            TandemSecondaryButton(
-                text = stringResource(R.string.ui_safe_mode_send_anyway_cancel),
+            TandemPrimaryButton(
+                text = stringResource(R.string.ui_safe_mode_send_anyway_keep),
                 onClick = onDismiss,
                 size = TandemButtonSize.Small,
             )

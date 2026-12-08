@@ -1723,7 +1723,9 @@ till 6 h (`SyncSchedule.OUTBOX_SERVER_ERROR_*`). Det som väntar på raden vänt
 Två egna serverfel i samma tömning avslutar den (RETRY), och en tömning med undanhållna rader kvar
 svarar RETRY så att WorkManager kommer tillbaka. Efter 6 försök (`OUTBOX_SERVER_ERROR_ATTEMPTS`)
 blir raden och det som beror på den FAILED med `http-5xx`, men bara i en tömning där någon annan
-skrivning gick fram; syns som "Serverfel" i Diagnostik (`OutboxHealth`). 502/503/504 och
+skrivning gick fram. Raderna tas inte bort: de står kvar som nekade ("serverfel") i Mer → Diagnostik
+(`OutboxHealth`), räknas i `pendingChanges` (varningen vid utloggning) och följer med i "Exportera
+ändringar" (`RoomPendingChangesExporter`: `state` FAILED, `lastError` `http-500`). 502/503/504 och
 nätverksfel avslutar tömningen som förut, och kretsbrytaren gäller som förut. Inget Room-schema
 ändrades: väntetiden ligger i minnet, så efter en omstart försöks raden en gång direkt
 (`attempts` är sparat). Tester: `ServerErrorOutboxTest` (2.6.13 och 2.7.1), `OutboxBackoffTest`.
@@ -1735,7 +1737,8 @@ kan användaren skicka utkorgen ändå. Valet sparas i det krypterade kontot som
 behålls vid ny inloggning till samma konto och version. `ActiveSource.Remote.writePolicy` blir SEND
 bara när versionerna är lika (`WritePolicy.withSendAnyway`); DISABLED och äldre versioner påverkas
 aldrig. I UI:t: kortet på `SafeModeInfoScreen` (`SendAnywayState`: risktext, "Skicka ändå…" och en
-bekräftelsedialog; "Tillbaka till säkert läge" när det är valt), bannerns text, och "Skicka först"
+bekräftelsedialog där "Behåll säkert läge" är primärknapp och "Skicka ändå" sekundär; "Tillbaka
+till säkert läge" när det är valt), bannerns text, och "Skicka först"
 i utloggningsdialogerna. Tester: `SendAnywayTest`, `DefaultAccountRepositoryTest`,
 `ShoppingSyncTest.sendAnywaySendsTheHeldChangesOnlyForItsVersion`, `ShellViewModelTest`,
 `ShellScaffoldTest`, `ServerStatusScreenshotTest` och ATF.
