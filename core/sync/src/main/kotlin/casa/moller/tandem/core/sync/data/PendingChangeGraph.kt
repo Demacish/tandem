@@ -38,11 +38,13 @@ internal object PendingChangeGraph {
         if (dependsOn == other.id) return true
         val createdOnPhone = other.op == OutboxOps.CREATE && (other.localId ?: 0L) < 0L
         if (createdOnPhone && entity == other.entity && localId == other.localId) return true
-        if (createdOnPhone && other.entity == OutboxEntities.RECIPE_EDIT && entity == OutboxEntities.RECIPE && serverId == other.localId) {
-            return true
-        }
+        if (createdOnPhone && isRecipeOf(other)) return true
         return other.isRecipeConflict() && op == OutboxOps.RECIPE_IMAGE && entity == OutboxEntities.RECIPE_EDIT && sameObject(other)
     }
+
+    /** This row changes the recipe that [other], an edit row, creates or edits. */
+    private fun OutboxEntity.isRecipeOf(other: OutboxEntity): Boolean =
+        other.entity == OutboxEntities.RECIPE_EDIT && entity == OutboxEntities.RECIPE && serverId == other.localId
 
     private fun OutboxEntity.isRecipeConflict(): Boolean = entity == OutboxEntities.RECIPE_EDIT && op != OutboxOps.RECIPE_IMAGE &&
         state == OutboxState.FAILED && lastError?.let(OutboxHealth::problemOf) == OutboxProblem.CONFLICT

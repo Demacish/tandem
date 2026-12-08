@@ -41,7 +41,7 @@
         <item quantity="other">%1$d ändringar har inte skickats</item>
     </plurals>
     <string name="shell_logout_pending_body">Till exempel poster i kokloggen med betyg och kommentar. Om du loggar ut raderas de från enheten.</string>
-    <string name="shell_logout_send_first">Skicka först</string>
+    <string name="shell_logout_send_first">Synka först</string>
     <string name="shell_account_features">Funktioner på servern</string>
     <string name="shell_feature_recipe_index">Snabb receptsynk</string>
     <string name="shell_feature_view_log">Senast visade</string>
@@ -56,6 +56,8 @@
     <string name="shell_logout_revoke_body">Bara den token som Tandem skapade för den här enheten raderas på servern. Dina andra enheter förblir inloggade.</string>
     <string name="shell_logout_pasted_token_note">Du loggade in med en token som du klistrade in. Tandem låter den finnas kvar på servern, eftersom andra appar eller enheter kan använda den. Radera den i Tandoor under Inställningar → API om du inte behöver den längre.</string>
     <string name="shell_logout_confirm">Logga ut</string>
+    <string name="shell_logout_confirm_anyway">Logga ut ändå</string>
+    <string name="shell_logout_show_changes">Visa ändringar</string>
     <string name="shell_cancel">Avbryt</string>
     <string name="shell_logged_out">Utloggad.</string>
     <string name="shell_logged_out_token_not_revoked">Utloggad på den här enheten, men token gick inte att återkalla: servern gick inte att nå, eller så nekade den (eller något framför den, till exempel en inloggningsportal). Radera den i Tandoor under Inställningar → API.</string>

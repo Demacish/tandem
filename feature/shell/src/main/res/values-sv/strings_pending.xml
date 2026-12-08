@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Väntande ändringar: utkorgen som användaren kan se och styra. -->
+    <string name="pending_title">Väntande ändringar</string>
+    <string name="pending_more_none">Inga ändringar väntar</string>
+    <plurals name="pending_more_waiting">
+        <item quantity="one">%d ändring väntar</item>
+        <item quantity="other">%d ändringar väntar</item>
+    </plurals>
+    <plurals name="pending_more_attention">
+        <item quantity="one">%1$d ändring väntar, %2$d behöver åtgärd</item>
+        <item quantity="other">%1$d ändringar väntar, %2$d behöver åtgärd</item>
+    </plurals>
+
+    <plurals name="pending_banner_title">
+        <item quantity="one">%d ändring har stoppats</item>
+        <item quantity="other">%d ändringar har stoppats</item>
+    </plurals>
+    <string name="pending_banner_body">Tandoor tog inte emot den. Se vad som hände och välj vad du vill göra.</string>
+    <string name="pending_banner_open">Visa</string>
+    <string name="pending_banner_dismiss">Dölj</string>
+
+    <string name="pending_intro">Ändringar du gör sparas först i telefonen och skickas till Tandoor när det går.</string>
+    <string name="pending_empty_title">Allt är skickat</string>
+    <string name="pending_empty_body">Inga ändringar väntar på att skickas till Tandoor.</string>
+    <string name="pending_unavailable_title">Inget att skicka</string>
+    <string name="pending_unavailable">Väntande ändringar finns bara när du är inloggad på en Tandoor-server.</string>
+    <plurals name="pending_summary">
+        <item quantity="one">%d ändring väntar på att skickas</item>
+        <item quantity="other">%d ändringar väntar på att skickas</item>
+    </plurals>
+    <string name="pending_summary_paused">Synken är pausad: %1$s</string>
+    <string name="pending_summary_syncing">Synkar nu …</string>
+    <string name="pending_section_stopped">Behöver åtgärd</string>
+    <string name="pending_section_waiting">Väntar</string>
+
+    <string name="pending_sync_now">Synka nu</string>
+    <string name="pending_retry_all">Försök alla igen</string>
+    <string name="pending_discard_all">Släng alla</string>
+    <string name="pending_retry">Försök igen</string>
+    <string name="pending_discard">Släng</string>
+    <string name="pending_open_recipe">Öppna receptet</string>
+    <string name="pending_open_week">Öppna Veckan</string>
+    <string name="pending_retry_description">Försök igen: %1$s</string>
+    <string name="pending_discard_description">Släng: %1$s</string>
+    <string name="pending_open_recipe_description">Öppna receptet: %1$s</string>
+    <string name="pending_open_week_description">Öppna Veckan: %1$s</string>
+
+    <string name="pending_status_waiting">Väntar</string>
+    <string name="pending_status_sending">Skickas</string>
+    <string name="pending_status_attention">Behöver åtgärd</string>
+    <string name="pending_status_conflict">Konflikt</string>
+    <string name="pending_made_at">Gjord %1$s</string>
+    <string name="pending_next_attempt">Nästa försök %1$s</string>
+    <string name="pending_waits_for">Skickas efter en annan ändring i listan.</string>
+    <string name="pending_reason">Orsak: %1$s</string>
+    <string name="pending_conflict_recipe">Receptet har ändrats i Tandoor sedan du började. Öppna receptet och välj vilken version som ska gälla.</string>
+    <string name="pending_conflict_meal">Måltiden har ändrats i Tandoor. Öppna Veckan och välj vilken version som ska gälla.</string>
+    <string name="pending_conflict_other">Någon annan har ändrat samma sak i Tandoor.</string>
+
+    <string name="pending_action_add">Lade till %1$s</string>
+    <string name="pending_action_change">Ändrade %1$s</string>
+    <string name="pending_action_remove">Tog bort %1$s</string>
+    <string name="pending_action_check">Bockade av %1$s</string>
+    <string name="pending_action_uncheck">Avmarkerade %1$s</string>
+    <string name="pending_action_view">Visade %1$s</string>
+    <string name="pending_action_cooked">Lagade %1$s</string>
+    <string name="pending_action_photo">Nytt foto till %1$s</string>
+    <string name="pending_action_add_unnamed">Tillägg</string>
+    <string name="pending_action_change_unnamed">Ändring</string>
+    <string name="pending_action_remove_unnamed">Borttagning</string>
+    <string name="pending_action_check_unnamed">Avbockning</string>
+    <string name="pending_action_uncheck_unnamed">Avmarkering</string>
+    <string name="pending_action_view_unnamed">Visat recept</string>
+    <string name="pending_action_cooked_unnamed">Lagat recept</string>
+    <string name="pending_action_photo_unnamed">Nytt foto</string>
+    <string name="pending_described">%1$s: %2$s</string>
+
+    <string name="pending_discard_title">Släng ändringen?</string>
+    <string name="pending_discard_body">”%1$s” skickas aldrig till Tandoor. Det som redan finns i Tandoor ändras inte.</string>
+    <plurals name="pending_discard_dependents">
+        <item quantity="one">Den här ändringen väntar på den och slängs också:</item>
+        <item quantity="other">De här %d ändringarna väntar på den och slängs också:</item>
+    </plurals>
+    <string name="pending_discard_all_title">Släng alla ändringar?</string>
+    <plurals name="pending_discard_all_body">
+        <item quantity="one">%d ändring skickas aldrig till Tandoor. Det som redan finns i Tandoor ändras inte.</item>
+        <item quantity="other">%d ändringar skickas aldrig till Tandoor. Det som redan finns i Tandoor ändras inte.</item>
+    </plurals>
+    <string name="pending_discard_confirm">Släng</string>
+    <string name="pending_cancel">Avbryt</string>
+
+    <plurals name="pending_message_discarded">
+        <item quantity="one">%d ändring slängd</item>
+        <item quantity="other">%d ändringar slängda</item>
+    </plurals>
+    <plurals name="pending_message_retrying">
+        <item quantity="one">%d ändring skickas igen</item>
+        <item quantity="other">%d ändringar skickas igen</item>
+    </plurals>
+    <string name="pending_message_failed">Det gick inte. Ändringarna är kvar.</string>
+</resources>

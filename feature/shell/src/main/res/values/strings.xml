@@ -44,7 +44,7 @@
         <item quantity="other">%1$d changes have not been sent</item>
     </plurals>
     <string name="shell_logout_pending_body">For example cook log entries with their rating and comment. Logging out deletes them from this device.</string>
-    <string name="shell_logout_send_first">Send first</string>
+    <string name="shell_logout_send_first">Sync first</string>
     <string name="shell_account_features">Features on this server</string>
     <string name="shell_feature_recipe_index">Fast recipe sync</string>
     <string name="shell_feature_view_log">Recently viewed</string>
@@ -59,6 +59,8 @@
     <string name="shell_logout_revoke_body">Only the token Tandem created for this device is deleted on the server. Your other devices stay logged in.</string>
     <string name="shell_logout_pasted_token_note">You signed in with a token you pasted. Tandem leaves it on the server, because other apps or devices may use it. Delete it in Tandoor under Settings → API if you no longer need it.</string>
     <string name="shell_logout_confirm">Log out</string>
+    <string name="shell_logout_confirm_anyway">Log out anyway</string>
+    <string name="shell_logout_show_changes">Show changes</string>
     <string name="shell_cancel">Cancel</string>
     <string name="shell_logged_out">Logged out.</string>
     <string name="shell_logged_out_token_not_revoked">Logged out on this device, but the token could not be revoked: the server could not be reached, or it (or something in front of it, such as a login portal) refused. Delete it in Tandoor under Settings → API.</string>

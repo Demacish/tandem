@@ -36,6 +36,7 @@
     <string name="accounts_export">Exportera ändringar</string>
     <string name="accounts_export_share_title">Osända ändringar</string>
     <string name="accounts_remove_confirm">Ta bort</string>
+    <string name="accounts_remove_confirm_anyway">Ta bort ändå</string>
     <string name="accounts_switched">Kontot är bytt.</string>
     <string name="accounts_switch_failed">Det gick inte att byta konto: den säkra lagringen på enheten går inte att använda.</string>
     <string name="accounts_removed">Kontot är borttaget.</string>

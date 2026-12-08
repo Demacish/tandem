@@ -82,7 +82,10 @@ class PendingChangesRepositoryTest {
 
         assertTrue(changes.available)
         assertEquals(listOf(created, checked, edited, sending), changes.changes.map { it.id })
-        val (add, check, edit, delete) = changes.changes
+        val add = changes.changes[0]
+        val check = changes.changes[1]
+        val edit = changes.changes[2]
+        val delete = changes.changes[3]
         assertEquals(
             PendingChange(
                 id = created,
@@ -252,7 +255,8 @@ class PendingChangesRepositoryTest {
         listRecipeId = listRecipeId,
     )
 
-    private fun cooked() = CookLogEntity(accountId = ACCOUNT_ID, localId = 0, serverId = null, recipeId = 42, cookedAtEpochMillis = CREATED_AT)
+    private fun cooked() =
+        CookLogEntity(accountId = ACCOUNT_ID, localId = 0, serverId = null, recipeId = 42, cookedAtEpochMillis = CREATED_AT)
 
     private companion object {
         const val CREATED_AT = 1_790_000_000_000L

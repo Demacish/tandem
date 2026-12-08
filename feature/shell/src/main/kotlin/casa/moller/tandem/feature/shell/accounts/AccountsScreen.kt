@@ -396,7 +396,14 @@ private fun RemovalDialog(
         },
         confirmButton = {
             TandemPrimaryButton(
-                text = stringResource(if (account.isActive) R.string.shell_logout_confirm else R.string.accounts_remove_confirm),
+                text = stringResource(
+                    when {
+                        prompt.warnedPending > 0 && account.isActive -> R.string.shell_logout_confirm_anyway
+                        prompt.warnedPending > 0 -> R.string.accounts_remove_confirm_anyway
+                        account.isActive -> R.string.shell_logout_confirm
+                        else -> R.string.accounts_remove_confirm
+                    },
+                ),
                 onClick = { onConfirm(canRevoke && revoke) },
                 enabled = !busy,
                 size = TandemButtonSize.Small,

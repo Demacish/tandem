@@ -24,6 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -49,6 +54,7 @@ import casa.moller.tandem.feature.shell.AccountSummary
 import casa.moller.tandem.feature.shell.R
 import casa.moller.tandem.feature.shell.ShellMode
 import casa.moller.tandem.feature.shell.ShellUiState
+import casa.moller.tandem.feature.shell.navigation.PendingChangesKey
 import casa.moller.tandem.feature.shell.navigation.SafeModeInfoKey
 import casa.moller.tandem.feature.shell.navigation.ShellNavigationState
 import casa.moller.tandem.feature.shell.navigation.ShellTab
@@ -109,6 +115,8 @@ internal fun ServerStatusFrame(
     onLogInAgain: () -> Unit,
     onDismissServerUpdate: () -> Unit = {},
     onRetrySync: () -> Unit = {},
+    // Väntande ändringar: "Visa" on the banner of stopped changes; null leaves the banner out.
+    onOpenPendingChanges: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val notice = state.serverNotice
@@ -118,9 +126,15 @@ internal fun ServerStatusFrame(
     // Phase 1b (inställningar lane): a held-back sync; "Log in again" says more when both apply.
     val heldBack = state.syncHeldBack?.takeIf { bannersAllowed && !showLoginExpired }
     val showSafeMode = notice is ServerNotice.SafeMode && current != SafeModeInfoKey && bannersAllowed
+    // Väntande ändringar: changes Tandoor refused, until closed (again when more stop); not on the page itself.
+    var stoppedDismissed by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(state.stoppedChanges) { if (state.stoppedChanges < stoppedDismissed) stoppedDismissed = state.stoppedChanges }
+    val stopped = state.stoppedChanges.takeIf {
+        it > stoppedDismissed && onOpenPendingChanges != null && bannersAllowed && !showLoginExpired && current != PendingChangesKey
+    }
     // Never next to a safe mode or "too old" notice: one message per version change.
     val updatedTo = state.serverUpdatedTo?.takeIf { bannersAllowed && notice == null }
-    val showBanner = showLoginExpired || heldBack != null || showSafeMode || updatedTo != null
+    val showBanner = showLoginExpired || heldBack != null || stopped != null || showSafeMode || updatedTo != null
     val bannerInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     Column(modifier = Modifier.fillMaxSize()) {
         // The topmost banner keeps its text clear of the status bar.
@@ -130,7 +144,15 @@ internal fun ServerStatusFrame(
         if (heldBack != null) {
             SyncHeldBackBanner(pause = heldBack, onRetry = onRetrySync, windowInsets = bannerInsets)
         }
-        val belowTop = showLoginExpired || heldBack != null
+        if (stopped != null && onOpenPendingChanges != null) {
+            StoppedChangesBanner(
+                count = stopped,
+                onOpen = onOpenPendingChanges,
+                onDismiss = { stoppedDismissed = stopped },
+                windowInsets = if (showLoginExpired || heldBack != null) WindowInsets(0) else bannerInsets,
+            )
+        }
+        val belowTop = showLoginExpired || heldBack != null || stopped != null
         if (updatedTo != null) {
             ServerUpdatedBanner(
                 version = updatedTo,
