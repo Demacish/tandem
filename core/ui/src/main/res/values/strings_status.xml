@@ -23,7 +23,7 @@
     <string name="ui_safe_mode_send_anyway_confirm_title">Send changes anyway?</string>
     <string name="ui_safe_mode_send_anyway_confirm_body">Waiting changes and new ones are sent to this Tandoor version, which Tandem has not been tested with. If something is saved wrongly, you may have to fix it in Tandoor’s web interface.</string>
     <string name="ui_safe_mode_send_anyway_confirm">Send anyway</string>
-    <string name="ui_safe_mode_send_anyway_cancel">Cancel</string>
+    <string name="ui_safe_mode_send_anyway_keep">Keep safe mode</string>
     <string name="ui_safe_mode_sending_title">Changes are sent anyway</string>
     <string name="ui_safe_mode_sending_body">You chose to send changes to this untested Tandoor version. This ends by itself when the server reports another version.</string>
     <string name="ui_safe_mode_sending_stop">Back to safe mode</string>

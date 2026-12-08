@@ -101,9 +101,9 @@ class ServerStatusScreenshotTest {
         }
         composeRule.onNodeWithText("Send anyway…").performScrollTo().performClick()
         composeRule.onNode(isDialog()).assertExists()
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Keep safe mode").performClick()
         composeRule.onNode(isDialog()).assertDoesNotExist()
-        assertEquals("cancelled: nothing chosen", emptyList<Boolean>(), choices)
+        assertEquals("safe mode kept: nothing chosen", emptyList<Boolean>(), choices)
 
         composeRule.onNodeWithText("Send anyway…").performScrollTo().performClick()
         composeRule.onNode(hasText("Send anyway") and hasAnyAncestor(isDialog())).performClick()

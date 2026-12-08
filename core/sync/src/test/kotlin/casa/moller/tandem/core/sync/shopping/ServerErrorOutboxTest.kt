@@ -5,13 +5,19 @@ import casa.moller.tandem.core.database.entity.OutboxEntity
 import casa.moller.tandem.core.database.entity.OutboxOps
 import casa.moller.tandem.core.database.entity.OutboxState
 import casa.moller.tandem.core.model.diagnostics.OutboxProblem
+import casa.moller.tandem.core.model.error.Outcome
 import casa.moller.tandem.core.sync.SyncSchedule
 import casa.moller.tandem.core.sync.data.OutboxHealth
+import casa.moller.tandem.core.sync.data.RoomPendingChangesExporter
 import casa.moller.tandem.core.sync.engine.DrainResult
 import casa.moller.tandem.core.sync.engine.OutboxBackoff
 import casa.moller.tandem.core.sync.testing.SyncTestGraph.Companion.ACCOUNT_ID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -125,6 +131,11 @@ class ServerErrorOutboxTest {
         val summary = OutboxHealth.summaries(refused).single()
         assertEquals(2, summary.failed)
         assertEquals(OutboxProblem.SERVER_ERROR, summary.lastProblem)
+        // Refused rows stay on the device: they are part of "Exportera ändringar".
+        val json = (RoomPendingChangesExporter(graph.databases).exportAccount(ACCOUNT_ID) as Outcome.Success).value
+        val exported = Json.parseToJsonElement(json).jsonObject.getValue("changes").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("FAILED", "FAILED"), exported.map { it.getValue("state").jsonPrimitive.content })
+        assertEquals(listOf("http-500", "http-500"), exported.map { it.getValue("lastError").jsonPrimitive.content })
         // Refused rows are not sent again by themselves.
         graph.clock.advance(SyncSchedule.OUTBOX_SERVER_ERROR_MAX_DELAY)
         assertEquals(DrainResult.DONE, graph.outbox.drain(graph.remote))

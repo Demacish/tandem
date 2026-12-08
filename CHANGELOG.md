@@ -55,15 +55,17 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 - Om Tandoor svarar med ett serverfel (500) på en ändring väntar bara den ändringen och det som
   bygger på den, till exempel en ändring av samma vara eller av något som skapas i den. Andra
   ändringar skickas som vanligt. Ändringen försöks igen efter 1 minut, sedan 4, 16 och 64 minuter
-  och så vidare upp till var sjätte timme. Efter sex försök står den som nekad under Diagnostik, men
-  bara om andra ändringar har gått fram under tiden, så att ett serverfel som drabbar allt inte
-  stoppar något för gott. När servern är nere (502–504) väntar allt som förut.
+  och så vidare upp till var sjätte timme. Efter sex försök nekas den, men bara om andra ändringar
+  har gått fram under tiden, så att ett serverfel som drabbar allt inte stoppar något för gott. En
+  nekad ändring försvinner inte: den står kvar i telefonen, syns som nekad (serverfel) under Mer →
+  Diagnostik och följer med när du exporterar ändringarna under Mer → Konton och servrar. När servern
+  är nere (502–504) väntar allt som förut.
 - **Skicka ändå:** kör Tandem i säkert läge mot en otestad Tandoor-version inom det stödda
   intervallet kan du nu välja att skicka ändringarna ändå, på sidan som förklarar säkert läge.
-  Tandem visar risken och frågar en gång till innan något skickas. Valet gäller bara kontot och
-  den Tandoor-versionen och upphör när servern byter version, och du kan när som helst gå tillbaka
-  till säkert läge. För versioner utanför intervallet (nyare än 2.7 eller äldre än 2.6) går det
-  inte att skicka ändå.
+  Tandem visar risken och frågar en gång till innan något skickas, med **Behåll säkert läge** som
+  det rekommenderade valet. Valet gäller bara kontot och den Tandoor-versionen och upphör när
+  servern byter version, och du kan när som helst gå tillbaka till säkert läge. För versioner
+  utanför intervallet (nyare än 2.7 eller äldre än 2.6) går det inte att skicka ändå.
 
 ## [0.9.0] – 2026-11-15
 
