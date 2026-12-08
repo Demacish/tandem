@@ -36,6 +36,7 @@
     <string name="accounts_export">Export changes</string>
     <string name="accounts_export_share_title">Unsent changes</string>
     <string name="accounts_remove_confirm">Remove</string>
+    <string name="accounts_remove_confirm_anyway">Remove anyway</string>
     <string name="accounts_switched">Switched account.</string>
     <string name="accounts_switch_failed">Could not switch account: secure storage on this device is not available.</string>
     <string name="accounts_removed">Account removed.</string>

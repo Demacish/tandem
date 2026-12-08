@@ -91,6 +91,7 @@ import casa.moller.tandem.feature.shell.navigation.AssistantSettingsKey
 import casa.moller.tandem.feature.shell.navigation.CookingSettingsKey
 import casa.moller.tandem.feature.shell.navigation.DiagnosticsKey
 import casa.moller.tandem.feature.shell.navigation.LanguageKey
+import casa.moller.tandem.feature.shell.navigation.PendingChangesKey
 import casa.moller.tandem.feature.shell.navigation.PermissionsKey
 import casa.moller.tandem.feature.shell.navigation.SyncSettingsKey
 import casa.moller.tandem.feature.shell.navigation.WatchKey
@@ -136,6 +137,8 @@ internal fun MoreScreen(
     watchRow: @Composable (selected: Boolean) -> Unit = {},
     // Fas 5 (las lane): Mer → Säkerhet → Lås appen (the section draws itself; TandemShell passes it).
     appLockSection: @Composable (selected: Boolean) -> Unit = {},
+    // Mer → Väntande ändringar, and "Visa ändringar" in the logout dialog (TandemShell passes true).
+    pendingChangesInMore: Boolean = false,
 ) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val spacing = TandemTheme.spacing
@@ -187,6 +190,15 @@ internal fun MoreScreen(
                                 onClick = { onOpenPage(AccountsKey) },
                                 selected = selectedPage == AccountsKey,
                             )
+                        }
+                    }
+
+                    // Mer → Väntande ändringar: what waits to be sent, with a count while anything does.
+                    if (connected != null && pendingChangesInMore) {
+                        SettingsGroup {
+                            PendingChangesRow(state = state, selected = selectedPage == PendingChangesKey) {
+                                onOpenPage(PendingChangesKey)
+                            }
                         }
                     }
 
@@ -386,6 +398,14 @@ internal fun MoreScreen(
             canSendNow = !state.syncOffline && !state.loginExpired && (!state.isSafeMode || state.sendsAnyway),
             onSendFirst = actions::retrySync,
             onExport = actions::exportPendingChanges,
+            onShowChanges = if (pendingChangesInMore) {
+                {
+                    confirmLogout = false
+                    onOpenPage(PendingChangesKey)
+                }
+            } else {
+                null
+            },
             onConfirm = { revoke ->
                 confirmLogout = false
                 actions.logout(revoke)
@@ -609,6 +629,25 @@ private fun syncSummary(settings: SettingsSummary): String {
     }
 }
 
+/** "Väntande ändringar" with "3 ändringar väntar, 1 behöver åtgärd" and a count badge while anything waits. */
+@Composable
+private fun PendingChangesRow(state: ShellUiState, selected: Boolean, onClick: () -> Unit) {
+    val pending = state.pendingChanges
+    val stopped = state.stoppedChanges
+    SettingsRow(
+        icon = TandemIcons.Schedule,
+        title = stringResource(R.string.pending_title),
+        supporting = when {
+            pending == 0 -> stringResource(R.string.pending_more_none)
+            stopped > 0 -> pluralStringResource(R.plurals.pending_more_attention, pending, pending, stopped)
+            else -> pluralStringResource(R.plurals.pending_more_waiting, pending, pending)
+        },
+        onClick = onClick,
+        selected = selected,
+        badge = pending.takeIf { it > 0 }?.toString(),
+    )
+}
+
 @Composable
 internal fun languageLabel(language: AppLanguage): String = stringResource(
     when (language) {
@@ -622,7 +661,8 @@ internal fun languageLabel(language: AppLanguage): String = stringResource(
  * "Log out?" (plan 4.2 step 4). With [pendingChanges] waiting in the outbox (cook log entries with
  * their rating and comment, "recently viewed") it says how many and that logging out deletes them
  * (fix-ui, 0.2.0 review), and offers "Send first" while a sync could send them ([canSendNow]); the
- * dialog stays open and the count goes down as they are sent. Logging out stays possible.
+ * dialog stays open and the count goes down as they are sent. Logging out stays possible ("Log out
+ * anyway"); "Show changes" opens Mer → Väntande ändringar.
  */
 @Composable
 private fun LogoutDialog(
@@ -631,6 +671,7 @@ private fun LogoutDialog(
     canSendNow: Boolean,
     onSendFirst: () -> Unit,
     onExport: () -> Unit,
+    onShowChanges: (() -> Unit)?,
     onConfirm: (revokeToken: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -647,7 +688,13 @@ private fun LogoutDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                 if (pendingChanges > 0) {
-                    PendingChangesWarning(count = pendingChanges, canSendNow = canSendNow, onSendFirst = onSendFirst, onExport = onExport)
+                    PendingChangesWarning(
+                        count = pendingChanges,
+                        canSendNow = canSendNow,
+                        onSendFirst = onSendFirst,
+                        onExport = onExport,
+                        onShowChanges = onShowChanges,
+                    )
                     Text(stringResource(R.string.shell_logout_body_pending))
                 } else {
                     Text(stringResource(R.string.shell_logout_body))
@@ -682,7 +729,8 @@ private fun LogoutDialog(
         // Filled and tonal: a text button's colour is too faint on the dialog's surface (ATF contrast 4.2:1).
         confirmButton = {
             TandemPrimaryButton(
-                text = stringResource(R.string.shell_logout_confirm),
+                // Väntande ändringar: with unsent changes it says what it does to them.
+                text = stringResource(if (pendingChanges > 0) R.string.shell_logout_confirm_anyway else R.string.shell_logout_confirm),
                 onClick = { onConfirm(canRevoke && revoke) },
                 size = TandemButtonSize.Small,
             )
@@ -698,7 +746,13 @@ private fun LogoutDialog(
  * konto lane: never deleted without a way to keep them) and "Send first".
  */
 @Composable
-private fun PendingChangesWarning(count: Int, canSendNow: Boolean, onSendFirst: () -> Unit, onExport: () -> Unit) {
+private fun PendingChangesWarning(
+    count: Int,
+    canSendNow: Boolean,
+    onSendFirst: () -> Unit,
+    onExport: () -> Unit,
+    onShowChanges: (() -> Unit)?,
+) {
     val spacing = TandemTheme.spacing
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -733,6 +787,13 @@ private fun PendingChangesWarning(count: Int, canSendNow: Boolean, onSendFirst: 
                         onClick = onSendFirst,
                         size = TandemButtonSize.Small,
                         leadingIcon = TandemIcons.Sync,
+                    )
+                }
+                if (onShowChanges != null) {
+                    TandemPrimaryButton(
+                        text = stringResource(R.string.shell_logout_show_changes),
+                        onClick = onShowChanges,
+                        size = TandemButtonSize.Small,
                     )
                 }
             }

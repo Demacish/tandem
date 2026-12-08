@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -134,6 +136,7 @@ internal fun GroupDivider() {
  * One tappable settings row: icon, title, optional supporting text and a chevron. TalkBack reads
  * it as one button. [selected] marks the page shown beside the list on wide windows (Phase 1b,
  * design mer_inst_llningar_surfplatta): a tinted background, and TalkBack says "selected".
+ * [badge] is a small count before the chevron (Väntande ändringar); say the same in [supporting].
  */
 @Composable
 internal fun SettingsRow(
@@ -143,6 +146,7 @@ internal fun SettingsRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     selected: Boolean = false,
+    badge: String? = null,
 ) {
     val spacing = TandemTheme.spacing
     Row(
@@ -173,6 +177,10 @@ internal fun SettingsRow(
                     color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
                 )
             }
+        }
+        // A count beside the chevron ("3"); the supporting text says it in words, so TalkBack skips it.
+        if (badge != null) {
+            Badge(modifier = Modifier.clearAndSetSemantics {}) { Text(badge) }
         }
         Icon(
             imageVector = TandemIcons.ArrowForward,

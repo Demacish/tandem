@@ -124,6 +124,7 @@ import casa.moller.tandem.feature.shell.navigation.LanguageKey
 import casa.moller.tandem.feature.shell.navigation.LicenseTextKey
 import casa.moller.tandem.feature.shell.navigation.LicensesKey
 import casa.moller.tandem.feature.shell.navigation.MoreKey
+import casa.moller.tandem.feature.shell.navigation.PendingChangesKey
 import casa.moller.tandem.feature.shell.navigation.PermissionsKey
 import casa.moller.tandem.feature.shell.navigation.RecipesKey
 import casa.moller.tandem.feature.shell.navigation.RouteShellFeatures
@@ -142,6 +143,8 @@ import casa.moller.tandem.feature.shell.navigation.WeekKey
 import casa.moller.tandem.feature.shell.navigation.isBookPage
 import casa.moller.tandem.feature.shell.navigation.isMorePage
 import casa.moller.tandem.feature.shell.navigation.rememberShellNavigationState
+import casa.moller.tandem.feature.shell.pending.PendingChangesPage
+import casa.moller.tandem.feature.shell.pending.RoutePendingChangesPage
 import casa.moller.tandem.feature.shell.push.FastPushPage
 import casa.moller.tandem.feature.shell.push.RouteFastPushPage
 import casa.moller.tandem.feature.shell.settings.RouteSettingsPages
@@ -261,6 +264,8 @@ fun TandemShell(
         watchPage = RouteWatchPage,
         // Fas 5 (las lane): Mer → Säkerhet → Lås appen (tests leave the default NoAppLockPage).
         appLockPage = RouteAppLockPage,
+        // Mer → Väntande ändringar and the banner of stopped changes (the shell's tests leave them out).
+        pendingChangesInMore = true,
     )
 }
 
@@ -363,6 +368,10 @@ internal fun ShellScaffold(
     watchPage: WatchPage = NoWatchPage,
     // Fas 5 (las lane): Mer → Säkerhet → Lås appen. No section and no page unless the caller passes RouteAppLockPage.
     appLockPage: AppLockPage = NoAppLockPage,
+    // Mer → Väntande ändringar.
+    pendingChangesPage: PendingChangesPage = RoutePendingChangesPage,
+    // The row in Mer, "Show changes" on logout and the banner of stopped changes (off in tests, so the references stay).
+    pendingChangesInMore: Boolean = false,
 ) {
     // The demo banner can be put away for this session; the "Demo" chip in the top bar stays.
     var demoBannerDismissed by rememberSaveable { mutableStateOf(false) }
@@ -784,6 +793,15 @@ internal fun ShellScaffold(
                             onOpen = { navigation.navigate(AppLockKey, replace = { it.isMorePage }) },
                         )
                     },
+                    pendingChangesInMore = pendingChangesInMore,
+                )
+            }
+            // Mer → Väntande ändringar; a conflict is solved at its recipe or in Veckan.
+            entry<PendingChangesKey>(metadata = ListDetailSceneStrategy.detailPane()) {
+                pendingChangesPage.PendingChanges(
+                    onNavigateBack = { navigation.goBack() },
+                    onOpenRecipe = { navigation.navigate(RecipeDetailKey(it)) },
+                    onOpenWeek = { navigation.selectTab(ShellTab.WEEK) },
                 )
             }
             // --- Phase 1b (inställningar lane): the settings sub-screens. ---
@@ -886,6 +904,15 @@ internal fun ShellScaffold(
                 onLogInAgain = { (state.mode as? ShellMode.Connected)?.let { onLogInAgain(it.account.serverUrl) } },
                 onDismissServerUpdate = actions::dismissServerUpdate,
                 onRetrySync = actions::retrySync,
+                // Väntande ändringar: "Visa" on the banner opens the page on the More tab.
+                onOpenPendingChanges = if (pendingChangesInMore) {
+                    {
+                        if (navigation.currentTab != ShellTab.MORE) navigation.selectTab(ShellTab.MORE)
+                        navigation.navigate(PendingChangesKey, replace = { it.isMorePage })
+                    }
+                } else {
+                    null
+                },
             ) {
                 // Phase 1b (inställningar lane): the timer bar on every tab while timers run; not in
                 // cook mode or the timer list, which show the timers themselves.

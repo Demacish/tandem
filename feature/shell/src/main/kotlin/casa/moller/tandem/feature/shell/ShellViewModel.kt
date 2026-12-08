@@ -181,9 +181,9 @@ class ShellViewModel internal constructor(
         timerController.capabilities,
         timerController.timers,
         serverStatus.observeStatus().map { if (it.isDemo) emptySet() else it.capabilities.features }.distinctUntilChanged(),
-        syncRepository.status.map { it.pendingChanges }.distinctUntilChanged(),
-    ) { settings, capabilities, timers, features, pending ->
-        Phase1b(settings.toSummary(capabilities), timers, features, pending)
+        syncRepository.status.map { it.pendingChanges to it.failedChanges }.distinctUntilChanged(),
+    ) { settings, capabilities, timers, features, (pending, stopped) ->
+        Phase1b(settings.toSummary(capabilities), timers, features, pending, stopped)
     }
 
     // Phase 2 (konto lane): the household and the role on the account card, the stored accounts' count.
@@ -225,6 +225,7 @@ class ShellViewModel internal constructor(
             timers = extras.timers,
             timerSource = current.timerSource,
             pendingChanges = extras.pendingChanges.takeIf { mode is ShellMode.Connected } ?: 0,
+            stoppedChanges = extras.stoppedChanges.takeIf { mode is ShellMode.Connected } ?: 0,
             serverFeatures = extras.serverFeatures.takeIf { mode is ShellMode.Connected }.orEmpty(),
             household = card.household.takeIf { mode is ShellMode.Connected },
             role = card.role.takeIf { mode is ShellMode.Connected } ?: SpaceRole.UNKNOWN,
@@ -359,6 +360,7 @@ class ShellViewModel internal constructor(
         val timers: List<CookTimer>,
         val serverFeatures: Set<ServerFeature>,
         val pendingChanges: Int,
+        val stoppedChanges: Int,
     )
 
     /** The source the shown recipes belong to (core:model `TimerSource`). */

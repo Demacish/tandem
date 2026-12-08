@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pending changes: the outbox the user can see and control. -->
+    <string name="pending_title">Pending changes</string>
+    <string name="pending_more_none">No changes waiting</string>
+    <plurals name="pending_more_waiting">
+        <item quantity="one">%d change waiting</item>
+        <item quantity="other">%d changes waiting</item>
+    </plurals>
+    <plurals name="pending_more_attention">
+        <item quantity="one">%1$d change waiting, %2$d need action</item>
+        <item quantity="other">%1$d changes waiting, %2$d need action</item>
+    </plurals>
+
+    <plurals name="pending_banner_title">
+        <item quantity="one">%d change was stopped</item>
+        <item quantity="other">%d changes were stopped</item>
+    </plurals>
+    <string name="pending_banner_body">Tandoor did not accept it. See what happened and choose what to do.</string>
+    <string name="pending_banner_open">Show</string>
+    <string name="pending_banner_dismiss">Hide</string>
+
+    <string name="pending_intro">Changes you make are saved on the phone first and sent to Tandoor when possible.</string>
+    <string name="pending_empty_title">Everything is sent</string>
+    <string name="pending_empty_body">No changes are waiting to be sent to Tandoor.</string>
+    <string name="pending_unavailable_title">Nothing to send</string>
+    <string name="pending_unavailable">Pending changes are only there when you are logged in to a Tandoor server.</string>
+    <plurals name="pending_summary">
+        <item quantity="one">%d change waiting to be sent</item>
+        <item quantity="other">%d changes waiting to be sent</item>
+    </plurals>
+    <string name="pending_summary_paused">Sync is paused: %1$s</string>
+    <string name="pending_summary_syncing">Syncing now …</string>
+    <string name="pending_section_stopped">Needs action</string>
+    <string name="pending_section_waiting">Waiting</string>
+
+    <string name="pending_sync_now">Sync now</string>
+    <string name="pending_retry_all">Try all again</string>
+    <string name="pending_discard_all">Discard all</string>
+    <string name="pending_retry">Try again</string>
+    <string name="pending_discard">Discard</string>
+    <string name="pending_open_recipe">Open the recipe</string>
+    <string name="pending_open_week">Open Week</string>
+    <string name="pending_retry_description">Try again: %1$s</string>
+    <string name="pending_discard_description">Discard: %1$s</string>
+    <string name="pending_open_recipe_description">Open the recipe: %1$s</string>
+    <string name="pending_open_week_description">Open Week: %1$s</string>
+
+    <string name="pending_status_waiting">Waiting</string>
+    <string name="pending_status_sending">Sending</string>
+    <string name="pending_status_attention">Needs action</string>
+    <string name="pending_status_conflict">Conflict</string>
+    <string name="pending_made_at">Made %1$s</string>
+    <string name="pending_next_attempt">Next try %1$s</string>
+    <string name="pending_waits_for">Sent after another change in the list.</string>
+    <string name="pending_reason">Reason: %1$s</string>
+    <string name="pending_conflict_recipe">The recipe was changed in Tandoor after you started. Open the recipe and choose which version to keep.</string>
+    <string name="pending_conflict_meal">The meal was changed in Tandoor. Open Week and choose which version to keep.</string>
+    <string name="pending_conflict_other">Someone else changed the same thing in Tandoor.</string>
+
+    <string name="pending_action_add">Added %1$s</string>
+    <string name="pending_action_change">Changed %1$s</string>
+    <string name="pending_action_remove">Removed %1$s</string>
+    <string name="pending_action_check">Checked off %1$s</string>
+    <string name="pending_action_uncheck">Unchecked %1$s</string>
+    <string name="pending_action_view">Viewed %1$s</string>
+    <string name="pending_action_cooked">Cooked %1$s</string>
+    <string name="pending_action_photo">New photo for %1$s</string>
+    <string name="pending_action_add_unnamed">Addition</string>
+    <string name="pending_action_change_unnamed">Change</string>
+    <string name="pending_action_remove_unnamed">Removal</string>
+    <string name="pending_action_check_unnamed">Check-off</string>
+    <string name="pending_action_uncheck_unnamed">Uncheck</string>
+    <string name="pending_action_view_unnamed">Viewed recipe</string>
+    <string name="pending_action_cooked_unnamed">Cooked recipe</string>
+    <string name="pending_action_photo_unnamed">New photo</string>
+    <string name="pending_described">%1$s: %2$s</string>
+
+    <string name="pending_discard_title">Discard the change?</string>
+    <string name="pending_discard_body">“%1$s” is never sent to Tandoor. Nothing already in Tandoor changes.</string>
+    <plurals name="pending_discard_dependents">
+        <item quantity="one">This change waits for it and is discarded too:</item>
+        <item quantity="other">These %d changes wait for it and are discarded too:</item>
+    </plurals>
+    <string name="pending_discard_all_title">Discard all changes?</string>
+    <plurals name="pending_discard_all_body">
+        <item quantity="one">%d change is never sent to Tandoor. Nothing already in Tandoor changes.</item>
+        <item quantity="other">%d changes are never sent to Tandoor. Nothing already in Tandoor changes.</item>
+    </plurals>
+    <string name="pending_discard_confirm">Discard</string>
+    <string name="pending_cancel">Cancel</string>
+
+    <plurals name="pending_message_discarded">
+        <item quantity="one">%d change discarded</item>
+        <item quantity="other">%d changes discarded</item>
+    </plurals>
+    <plurals name="pending_message_retrying">
+        <item quantity="one">%d change is sent again</item>
+        <item quantity="other">%d changes are sent again</item>
+    </plurals>
+    <string name="pending_message_failed">That did not work. The changes are still there.</string>
+</resources>

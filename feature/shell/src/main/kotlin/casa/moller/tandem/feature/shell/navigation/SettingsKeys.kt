@@ -39,6 +39,13 @@ data object PermissionsKey : ShellKey
 data object DiagnosticsKey : ShellKey
 
 /**
+ * Mer → Väntande ändringar: the queued changes of the account, why one stopped, "Synka nu",
+ * "Försök igen" and "Släng" (also opened from the "Stopped changes" banner).
+ */
+@Serializable
+data object PendingChangesKey : ShellKey
+
+/**
  * A page opened from the More list (Phase 1b): on wide windows it is a detail pane beside the
  * list, and picking another row replaces it together with whatever was opened from it (About →
  * Licenses → a licence text). The tab's first screen ([MoreKey]) is never one.
@@ -65,6 +72,8 @@ internal val NavKey.isMorePage: Boolean
         RecipeInboxSettingsKey,
         // Fas 5 (las lane): Mer → Lås appen.
         AppLockKey,
+        // Mer → Väntande ändringar.
+        PendingChangesKey,
         -> true
 
         else -> false

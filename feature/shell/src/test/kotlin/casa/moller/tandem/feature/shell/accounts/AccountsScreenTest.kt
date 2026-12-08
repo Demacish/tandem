@@ -103,7 +103,7 @@ class AccountsScreenTest {
         composeRule.onNodeWithText(string(R.string.accounts_export)).performClick()
         // A pasted token is never revoked: no checkbox, and the removal says so.
         composeRule.onNodeWithText(string(R.string.shell_logout_pasted_token_note)).assertExists()
-        composeRule.onNodeWithText(string(R.string.accounts_remove_confirm)).performClick()
+        composeRule.onNodeWithText(string(R.string.accounts_remove_confirm_anyway)).performClick()
 
         assertEquals(listOf(AccountsAction.ExportPending, AccountsAction.ConfirmRemoval(revokeToken = false)), actions)
     }
@@ -114,7 +114,7 @@ class AccountsScreenTest {
 
         composeRule.onNodeWithTag(UNSENT_WARNING_TAG).assertExists()
         composeRule.onNodeWithText(string(R.string.shell_logout_send_first)).performClick()
-        composeRule.onNodeWithText(string(R.string.shell_logout_confirm)).performClick()
+        composeRule.onNodeWithText(string(R.string.shell_logout_confirm_anyway)).performClick()
 
         assertEquals(listOf(AccountsAction.SyncNow, AccountsAction.ConfirmRemoval(revokeToken = true)), actions)
     }

@@ -64,6 +64,12 @@ data class ShellUiState(
      */
     val pendingChanges: Int = 0,
     /**
+     * The part of [pendingChanges] the server refused (`SyncStatus.failedChanges`): never sent again
+     * by themselves, so the "Stopped changes" banner and the Mer row point to "Väntande ändringar".
+     * Always 0 in demo mode.
+     */
+    val stoppedChanges: Int = 0,
+    /**
      * The optional features Tandem found on the server (plan 3.6 capability map, §6.2
      * "Konto/server": kapabiliteter); empty in demo mode and before the first check.
      */
