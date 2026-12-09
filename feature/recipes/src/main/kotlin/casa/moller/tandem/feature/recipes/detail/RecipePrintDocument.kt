@@ -158,7 +158,9 @@ internal object RecipePrintDocument {
         for (block in Markdown.parse(text)) {
             when (block) {
                 is MarkdownBlock.Paragraph -> tag("p", block.inlines)
+
                 is MarkdownBlock.Heading -> tag("p class=\"md-heading\"", block.inlines, close = "p")
+
                 is MarkdownBlock.ListBlock -> {
                     append(if (block.ordered) "<ol start=\"${block.start}\">" else "<ul>")
                     block.items.forEach { item -> tag("li", item) }
