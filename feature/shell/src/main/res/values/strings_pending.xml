@@ -16,7 +16,7 @@
         <item quantity="one">%d change was stopped</item>
         <item quantity="other">%d changes were stopped</item>
     </plurals>
-    <string name="pending_banner_body">Tandoor did not accept it. See what happened and choose what to do.</string>
+    <string name="pending_banner_body">See why and choose what to do.</string>
     <string name="pending_banner_open">Show</string>
     <string name="pending_banner_dismiss">Hide</string>
 

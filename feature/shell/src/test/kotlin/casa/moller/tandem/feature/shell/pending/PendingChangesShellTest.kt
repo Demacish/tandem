@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.designsystem.theme.TandemTheme
@@ -101,7 +102,7 @@ class PendingChangesShellTest {
     fun theMoreRowSaysHowManyWaitAndHowManyNeedAction() {
         setShell(stopped, navigationAt(ShellTab.MORE))
 
-        composeRule.onNodeWithText(string(R.string.pending_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.pending_title)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(plural(R.plurals.pending_more_attention, 5, 5, 2)).assertIsDisplayed()
     }
 
