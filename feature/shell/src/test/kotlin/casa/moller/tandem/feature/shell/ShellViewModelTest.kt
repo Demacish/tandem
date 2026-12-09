@@ -747,6 +747,23 @@ class ShellViewModelTest {
         assertEquals(0, vm.uiState.value.pendingChanges)
     }
 
+    /** Väntande ändringar: the refused part of the outbox drives the banner and the Mer row. */
+    @Test
+    fun stoppedChangesOfTheShownAccountReachTheState() {
+        val vm = newViewModel()
+        syncStatus.value = SyncStatus.Idle.copy(pendingChanges = 3, failedChanges = 2)
+        assertEquals(3, vm.uiState.value.pendingChanges)
+        assertEquals(2, vm.uiState.value.stoppedChanges)
+
+        syncStatus.value = SyncStatus.Idle.copy(pendingChanges = 1, failedChanges = 0)
+        assertEquals(0, vm.uiState.value.stoppedChanges)
+
+        // Never in demo mode.
+        syncStatus.value = SyncStatus.Idle.copy(pendingChanges = 2, failedChanges = 2)
+        sessions.state.value = Session.Demo
+        assertEquals(0, vm.uiState.value.stoppedChanges)
+    }
+
     @Test
     fun theTimerSourceIsTheAccountOrDemoMode() {
         val vm = newViewModel()

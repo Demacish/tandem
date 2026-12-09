@@ -8,9 +8,19 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.designsystem.theme.TandemTheme
+import casa.moller.tandem.core.ui.language.AppLanguage
+import casa.moller.tandem.feature.shell.CONNECTED_STATE
 import casa.moller.tandem.feature.shell.PHONE
 import casa.moller.tandem.feature.shell.PHONE_SV
+import casa.moller.tandem.feature.shell.PlaceholderShellFeatures
+import casa.moller.tandem.feature.shell.RecordingActions
+import casa.moller.tandem.feature.shell.ShellScaffold
 import casa.moller.tandem.feature.shell.TABLET_SV
+import casa.moller.tandem.feature.shell.navigation.PendingChangesKey
+import casa.moller.tandem.feature.shell.navigation.ShellNavigationState
+import casa.moller.tandem.feature.shell.navigation.ShellTab
+import casa.moller.tandem.feature.shell.navigationAt
+import casa.moller.tandem.feature.shell.settings.FixedSettingsPages
 import com.github.takahirom.roborazzi.DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -25,7 +35,8 @@ import org.robolectric.annotation.GraphicsMode
  * Screenshots of Mer → Väntande ändringar: a queue with every status (waiting with the next try,
  * sending, stopped with its reason, a conflict), paused sync, empty, demo, and the two discard
  * dialogs (one change with the ones that depend on it, all); light, dark, Swedish and English, font
- * scale 2, on a phone and a tablet. CI verifies them against the goldens.
+ * scale 2, on a phone and a tablet; the banner of stopped changes and the Mer row in the shell.
+ * CI verifies them against the goldens.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -69,6 +80,19 @@ class PendingChangesScreenshotTest {
     @Config(qualifiers = TABLET_SV)
     fun tablet() = page("tablet_mixed_light_sv") { FixedPendingChangesPage().PendingChanges({}, {}, {}) }
 
+    /** The banner of stopped changes over Mer, with the row and its count. */
+    @Test
+    fun shellBanner() = page("phone_shell_banner_light_sv") { Shell(navigationAt(ShellTab.MORE)) }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun shellBannerDark() = page("phone_shell_banner_dark", darkTheme = true) { Shell(navigationAt(ShellTab.TODAY)) }
+
+    /** The page beside the More list: the row is selected, the banner stays away on the page itself. */
+    @Test
+    @Config(qualifiers = TABLET_SV)
+    fun tabletShell() = page("tablet_shell_page_light_sv") { Shell(navigationAt(ShellTab.MORE, PendingChangesKey)) }
+
     private fun page(name: String, darkTheme: Boolean = false, fontScale: Float? = null, content: @Composable () -> Unit) {
         set(darkTheme, fontScale, content)
         composeRule.onRoot().captureRoboImage(path(name))
@@ -93,4 +117,22 @@ class PendingChangesScreenshotTest {
     }
 
     private fun path(name: String) = "$DEFAULT_ROBORAZZI_OUTPUT_DIR_PATH/shell/pending_$name.png"
+}
+
+/** The shell with 5 changes waiting, 2 of them stopped, and the feature on (as TandemShell has it). */
+@Composable
+internal fun Shell(navigation: ShellNavigationState) {
+    val state = CONNECTED_STATE.copy(pendingChanges = 5, stoppedChanges = 2)
+    ShellScaffold(
+        state = state,
+        navigation = navigation,
+        actions = RecordingActions(),
+        language = AppLanguage.SYSTEM,
+        onLanguageSelected = {},
+        onConnectTandoor = {},
+        features = PlaceholderShellFeatures(state),
+        settingsPages = FixedSettingsPages(),
+        pendingChangesPage = FixedPendingChangesPage(),
+        pendingChangesInMore = true,
+    )
 }
