@@ -5883,6 +5883,54 @@ Receptlistan och receptvyn (plan 6.2, funktion #3–#5). Skärmarna är tillstå
   800×1280 dp, surfplatta liggande 1280×800 dp; ljust/mörkt, engelska/svenska, textskala 2).
 
 <!-- Fas 1b inställningar -->
+## Väntande ändringar (efter 0.10.0; `:core:model`, `:core:data`, `:core:database`, `:core:sync`, `:feature:shell`)
+
+**Vad användaren ser:** Mer → Väntande ändringar (raden finns när ett konto är anslutet, med antal
+som bricka och "3 ändringar väntar, 1 behöver åtgärd"). Varje rad i utkorgen blir en rad på sidan:
+typ (Diagnostikens `settings_diagnostics_kind_*`), vad som gjordes ("Bockade av Mjölk"; verbet
+först så att svenskans genus aldrig behöver böjas, ett substantiv som "Avbockning" när namnet inte
+finns på telefonen), när och läget: **Väntar** (med "Nästa försök hh:mm" för en rad som hålls undan
+efter eget serverfel, "Skickas efter en annan ändring" för en rad med `depends_on`), **Skickas**
+(IN_FLIGHT), **Behöver åtgärd** (FAILED, med orsaken från `OutboxHealth.problemOf`) och **Konflikt**
+(FAILED med `RecipeEditPayloads.CONFLICT` eller `MealPlanPayloads.CONFLICT`). Stoppade rader står
+överst. "Synka nu", "Försök alla igen", "Släng alla"; per rad "Försök igen" och "Släng"; en konflikt
+får "Öppna receptet" eller "Öppna Veckan" i stället för "Försök igen", eftersom den löses där som
+förut. Varje radknapp har en TalkBack-etikett med ändringens namn ("Släng: Inköpslistan: Bockade av
+Mjölk"), annars blir de dubbletter för ATF. Bannern "2 ändringar har stoppats" (`StoppedChangesBanner`,
+`SyncStatus.failedChanges`) visas i `ServerStatusFrame` med "Visa" (öppnar sidan på Mer-fliken) och
+"Dölj" (tills fler stoppas; inte på sidan själv, inte bredvid "Logga in igen", aldrig i demoläget).
+
+**Data (`DefaultPendingChangesRepository`):** `observeChanges` kombinerar `OutboxDao.observeAll`,
+`OutboxBackoff.changes` och en tick var 30:e sekund; namnen läses ur nyttolasten och annars ur
+telefonens kopia (`PendingChangeNames`), vad som följer med vid "Släng" räknas av `PendingChangeGraph`
+(transitivt `depends_on`; en CREATE av ett objekt skapat på telefonen tar objektets övriga rader och
+för ett recept dess `recipe`-rader; en receptkonflikt tar bildändringen som kom med den, som "Släng
+ändringen" på receptet). En rad som skickas slängs aldrig.
+
+- **Synka nu:** `OutboxBackoff.clear` släpper alla undanhållna rader och `SyncReason.USER_REFRESH`
+  körs direkt (tömningen sist i `SyncEngine.run`).
+- **Försök igen:** `OutboxDao.retryRefused` går upp till den översta FAILED-raden som raden väntar på
+  och tar tillbaka hela kedjan, med `attempts = MIN(attempts, 1)`: felbudgeten för serverfel börjar om,
+  men en rad som har skickats förut säger det fortfarande, så att en CREATE letar efter ett tappat svar
+  innan den postar igen och senare ändringar inte slås ihop med den. Ett nekat "Klart!" blir PENDING
+  och räknas igen (`CookLogDao.requeueRejected`). Konflikter försöks aldrig härifrån.
+- **Släng:** i en transaktion; ett "Klart!" blir DROPPED med `CookLogProblems.DISCARDED`, raderna går
+  med `deleteWithDependents` (lokala rader för objekt som aldrig skickades går med, som förut), och
+  foto- och stegfilskopior som ingen kvarvarande rad nämner raderas. **Känd begränsning:** en slängd
+  ändring av ett objekt som redan finns på servern ligger kvar i telefonens kopia tills nästa
+  läsning av objektet (inköpslistan läses om helt vid appstart).
+
+**Utloggning:** dialogen säger hur många ändringar som försvinner, med "Synka först", "Exportera
+ändringar", "Visa ändringar" och **Logga ut ändå** (kontosidans "Ta bort ändå"). Byte av konto visar
+ingen dialog: varje konto har sin egen utkorg (`account_id`) och ingenting försvinner.
+
+**Prov i CI:** `OutboxDaoTest.retryRefusedRequeuesTheChainWithAttemptsAtMostOne`,
+`OutboxBackoffTest.heldRowsTellWhenTheyGoAgainAndClearLetsThemAllGo`, `PendingChangesRepositoryTest`
+(namn, status, kedjan vid nytt försök, kokloggen, beroenden, foton, nästa försök, räkningen i
+`SyncStatus`), `PendingChangesViewModelTest`, `PendingChangesShellTest` (bannern, Mer-raden),
+`PendingChangesAccessibilityTest` (ATF) och referensbilder `pending_*` (ljust, mörkt, svenska,
+engelska, textstorlek 2, telefon och surfplatta). Room-schemat är oförändrat.
+
 ## Inställningar, diagnostik och skalet (Fas 1b)
 
 Plan 6.2 "Inställningar" och 1a:s öppna punkter i skalet. Allt UI ligger i `:feature:shell`;

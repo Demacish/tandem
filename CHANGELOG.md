@@ -9,7 +9,7 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 **Väntande ändringar**
 
 - **Mer → Väntande ändringar** (med antal) visar allt som ännu inte har skickats till Tandoor: vad
-  ändringen gäller ("Inköpslistan: Mjölk bockad", "Recept: Lasagne ändrat"), när du gjorde den och
+  ändringen gäller ("Inköpslistan: Bockade av Mjölk", "Receptändringar: Ändrade Lasagne"), när du gjorde den och
   läget: **Väntar** (med tiden för nästa försök), **Skickas**, **Behöver åtgärd** (med orsaken) eller
   **Konflikt** (servern hann ändra först; öppna receptet eller veckan för att lösa den).
 - **Synka nu** försöker direkt. **Försök igen** finns per ändring och för alla som har stoppats.

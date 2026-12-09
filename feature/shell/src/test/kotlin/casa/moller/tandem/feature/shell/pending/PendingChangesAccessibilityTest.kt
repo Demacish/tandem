@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import casa.moller.tandem.core.designsystem.theme.TandemTheme
 import casa.moller.tandem.core.testing.accessibility.assertAccessible
+import casa.moller.tandem.feature.shell.navigation.ShellTab
+import casa.moller.tandem.feature.shell.navigationAt
 import casa.moller.tandem.feature.shell.settings.PHONE_TALL
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +43,19 @@ class PendingChangesAccessibilityTest {
 
     @Test
     fun demo() = check(darkTheme = true) { FixedPendingChangesPage(PENDING_DEMO).PendingChanges({}, {}, {}) }
+
+    @Test
+    fun discardOne() = check { FixedPendingChangesPage(PENDING_DISCARD_ONE).PendingChanges({}, {}, {}) }
+
+    @Test
+    fun discardAllDark() = check(darkTheme = true) { FixedPendingChangesPage(PENDING_DISCARD_ALL).PendingChanges({}, {}, {}) }
+
+    /** The banner of stopped changes over Mer with the row and its count badge. */
+    @Test
+    fun shellWithBanner() = check { Shell(navigationAt(ShellTab.MORE)) }
+
+    @Test
+    fun shellWithBannerDark() = check(darkTheme = true) { Shell(navigationAt(ShellTab.TODAY)) }
 
     private fun check(darkTheme: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
         composeRule.setContent {
