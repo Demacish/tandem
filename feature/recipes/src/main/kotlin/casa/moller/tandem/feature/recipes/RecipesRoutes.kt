@@ -177,7 +177,9 @@ fun RecipeDetailRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 is RecipeDetailEffect.Message -> snackbarHostState.showSnackbar(resources.getString(effect.text))
+
                 is RecipeDetailEffect.Share -> shareRecipe(context, effect)
+
                 is RecipeDetailEffect.Print -> {
                     val failed = { scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.recipe_print_failed)) } }
                     if (!printRecipe(context, printer, effect) { failed() }) failed()
