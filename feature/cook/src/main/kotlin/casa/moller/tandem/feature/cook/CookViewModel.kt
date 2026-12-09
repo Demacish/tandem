@@ -501,7 +501,8 @@ class CookViewModel @AssistedInject constructor(
                 name = step.name,
                 instruction = step.shownInstruction,
                 ingredients = step.ingredients,
-                suggestions = timerSuggestions(step.instruction, step.timeMinutes, locale.languageTag),
+                // The suggestions mark ranges of the text shown, so they read the same text (with the amounts).
+                suggestions = timerSuggestions(step.shownInstruction, step.timeMinutes, locale.languageTag),
                 hasBrokenTemplate = step.hasBrokenTemplate,
                 stepRecipeName = step.stepRecipe?.let { it.name ?: "" },
                 imageUrl = step.imageUrl,
