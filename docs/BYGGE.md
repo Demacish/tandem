@@ -1180,7 +1180,7 @@ demoläget och för gäster). Systemets utskriftsdialog skriver ut eller sparar 
 
 | Del | Var | Beteende |
 |---|---|---|
-| **Sidan** | `RecipePrintDocument` (ren, testad) | HTML ur det skärmen visar just nu (`RecipeDetailUiState`): portionerna, formen och varje rads valda enhet, mängderna redan skalade och skrivna som i appen. Titel, beskrivning, portioner och tider, ingredienser med rubriker (två spalter från nio rader), numrerade steg med stegets egna ingredienser (också när skärmen fäller ihop dem), stegtexten som Markdown (core:ui-läsaren, länkar bara http/https/mailto), anteckningar, källan. Visar receptet bara stegens ingredienser blir de översikten, som "Dela som text". All text escapas; serverns adress är inte med |
+| **Sidan** | `RecipePrintDocument` (ren, testad) | HTML ur det skärmen visar just nu (`RecipeDetailUiState`): portionerna, formen och varje rads valda enhet, mängderna redan skalade och skrivna som i appen. Titel, beskrivning, portioner och tider, ingredienser med rubriker (två spalter från nio rader), numrerade steg med stegets egna ingredienser (också när skärmen fäller ihop dem), stegtexten som skärmen visar den, med mängden efter ordet som nämner ingrediensen (`StepItem.shownInstruction`, "Mängden i steget"), som Markdown (core:ui-läsaren, länkar bara http/https/mailto), anteckningar, källan. Visar receptet bara stegens ingredienser blir de översikten, som "Dela som text". All text escapas; serverns adress är inte med |
 | **Orden** | `RecipePrintLabels`, `printLabels` i `RecipeDetailScreen` | skärmen skriver orden ur sina resurser (tider som i vyn, "Skalat för 20 cm form (× 0,69)" bara när en annan form är vald, stegets tid och delrecept) och skickar `RecipeDetailAction.Print`; ViewModel svarar med `RecipeDetailEffect.Print(state, labels)` |
 | **Utskriften** | `RecipePrinter`, `RecipeDetailRoute` | en WebView utanför skärmen laddar sidan (inget skript, ingen fil- eller nätåtkomst, `textZoom` 100) och ger sin `createPrintDocumentAdapter` till `PrintManager` med A4 förvalt. Jobbets namn är receptets namn (PDF-filens förslag). WebView hålls tills sidan laddats och förstörs när jobbet är klart. Utan WebView-paket eller Activity: snackbaren "Det gick inte att öppna utskriften." |
 | **Bilden** | `cachedImageDataUri` | bara om den redan finns i Coils cache (eller är demons inbyggda): `networkCachePolicy(DISABLED)`, nedskalad till 900 px och inbäddad som WebP i en `data:`-URI. Inget hämtas för utskriften |
@@ -1192,7 +1192,8 @@ mäta och dela upp texten med `StaticLayout` för hand. Tabellvyn skrivs ut som 
 **Tester:** `RecipePrintDocumentTest` (ordningen, stegens egna ingredienser, enhet/portioner/form,
 översikt ur stegen, tid/mall/delrecept, Markdown och länkar, escaping, offline utan serveradress och
 bara inbäddad bild, inga tomma delar, och genom den riktiga `RecipeDetailViewModel`: halva portioner
-med svenska bråk (`¾ msk smör`, `1 ¼ dl`, `⅜ dl`), enhetsbyte till ml, mindre form, effekten) och
+med svenska bråk (`¾ msk smör`, `1 ¼ dl`, `⅜ dl`), enhetsbyte till ml, mindre form, mängden i
+stegets text för valda portioner (`Stek löken (1,5) i smöret (45 g).`), effekten) och
 `RecipeScreensTest.theDetailMenuPrintsTheRecipeAsShown`. Menyn syns inte i referensbilderna, så inga
 bilder ändrades. Ikonen `TandemIcons.Print` (Material Symbols Rounded "print", NOTICE).
 

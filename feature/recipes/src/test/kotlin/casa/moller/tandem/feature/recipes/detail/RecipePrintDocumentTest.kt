@@ -7,6 +7,11 @@ import casa.moller.tandem.core.domain.recipe.IngredientRow
 import casa.moller.tandem.core.domain.recipe.UnitAmount
 import casa.moller.tandem.core.domain.scaling.DisplayAmount
 import casa.moller.tandem.core.model.preferences.UserPreferences
+import casa.moller.tandem.core.model.recipe.Food
+import casa.moller.tandem.core.model.recipe.Ingredient
+import casa.moller.tandem.core.model.recipe.MeasurementUnit
+import casa.moller.tandem.core.model.recipe.Recipe
+import casa.moller.tandem.core.model.recipe.Step
 import casa.moller.tandem.core.model.recipe.StepRecipeRef
 import casa.moller.tandem.core.testing.MainDispatcherRule
 import casa.moller.tandem.core.testing.data.FakePanSizeRepository
@@ -194,6 +199,22 @@ class RecipePrintDocumentTest {
     }
 
     @Test
+    fun theStepsTextHasTheAmountsAfterTheFoodsItNamesLikeTheScreen() {
+        val shown = state.copy(
+            steps = listOf(
+                step(1, "Vispa ihop mjölet och **mjölken**.").copy(
+                    shownInstruction = "Vispa ihop mjölet (2,5 dl) och **mjölken** (1 ½ dl).",
+                ),
+                step(2, "Stek."),
+            ),
+        )
+        val html = RecipePrintDocument.html(shown, labels)
+        assertTrue(html, "<p>Vispa ihop mjölet (2,5 dl) och <strong>mjölken</strong> (1 ½ dl).</p>" in html)
+        assertFalse("not the text as written", "mjölet och" in html)
+        assertTrue("a step without amounts prints as written", "<p>Stek.</p>" in html)
+    }
+
+    @Test
     fun everythingFromTheRecipeIsEscaped() {
         val hostile = state.copy(
             header = RecipeHeader(name = "<script>alert('x')</script>", description = "a & b"),
@@ -276,6 +297,9 @@ class RecipePrintDocumentTest {
         assertTrue(html, row("⅜ dl", "parmesan") + "<span class=\"note\">, riven</span>" in html)
         assertTrue(html, row("", "salt") in html)
         assertTrue(html, "<strong>8–10 minuter</strong>" in html)
+        for (step in viewModel.uiState.value.steps.filter { it.instruction.isNotBlank() }) {
+            assertTrue(step.shownInstruction, RecipePrintDocument.markdown(step.shownInstruction) in html)
+        }
 
         // The cream in ml, as picked on the screen (tap on the amount).
         viewModel.onAction(RecipeDetailAction.SwitchUnit(10131))
@@ -298,6 +322,34 @@ class RecipePrintDocumentTest {
         val html = RecipePrintDocument.html(shown, labels.copy(pan = "Skalat för 20 cm form (× 0,69)"))
         assertTrue(html, row("276 g", "champinjoner") in html)
         assertTrue(html, "Skalat för 20 cm form (× 0,69)" in html)
+    }
+
+    @Test
+    fun theStepsPrintTheAmountsOfTheFoodsTheyNameForTheChosenServings() = runTest(mainDispatcher.dispatcher) {
+        val fried = Recipe(
+            id = pasta.id,
+            name = "Lök i smör",
+            servings = 2,
+            steps = listOf(
+                Step(
+                    id = 9000,
+                    instruction = "Stek löken i smöret.",
+                    ingredients = listOf(
+                        Ingredient(id = 9001, food = Food(1, "lök", "lökar"), amount = 1.0, order = 0),
+                        Ingredient(id = 9002, food = Food(2, "smör"), unit = MeasurementUnit(1, "g"), amount = 30.0, order = 1),
+                    ),
+                ),
+            ),
+        )
+        val viewModel = viewModel(FakeRecipeRepository(details = listOf(fried), overviews = emptyList()))
+        val html = RecipePrintDocument.html(viewModel.uiState.value, labels)
+        assertTrue(html, "<p>Stek löken (1) i smöret (30 g).</p>" in html)
+        assertFalse("not the text as written", "<p>Stek löken i smöret.</p>" in html)
+
+        viewModel.onAction(RecipeDetailAction.IncreaseServings)
+        runCurrent()
+        val more = RecipePrintDocument.html(viewModel.uiState.value, labels)
+        assertTrue(more, "<p>Stek löken (1,5) i smöret (45 g).</p>" in more)
     }
 
     @Test

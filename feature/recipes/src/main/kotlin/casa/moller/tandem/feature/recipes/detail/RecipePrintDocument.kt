@@ -36,9 +36,10 @@ data class RecipePrintLabels(
  * "Skriv ut eller spara som PDF": the recipe as an HTML page for Android's print framework (a
  * WebView's print adapter, [RecipePrinter]). The page is built from what the screen shows right now,
  * like [RecipeShareText]: the servings, the tin and each row's chosen unit, the amounts already
- * scaled and written as the app writes them (decimal comma, fraction glyphs). Title, servings,
- * times, the ingredients with their section headers, numbered steps with their own ingredients and
- * the notes, then the recipe's source. A4 with print CSS.
+ * scaled and written as the app writes them (decimal comma, fraction glyphs), also in the steps' text
+ * after the words that name them ([StepItem.shownInstruction]). Title, servings, times, the
+ * ingredients with their section headers, numbered steps with their own ingredients and the notes,
+ * then the recipe's source. A4 with print CSS.
  *
  * Self-contained, so it prints offline: no script, no external file, the photo (if the screen
  * found it in the image cache) inline as a `data:` URI. Every text from the recipe is escaped. The
@@ -129,8 +130,9 @@ internal object RecipePrintDocument {
         // Each step with its own ingredients, also when the screen folds them away.
         val items = step.ingredients.filterIsInstance<IngredientRow.Item>()
         if (items.isNotEmpty()) itemList(items, state, cssClass = "step-items")
+        // The text the screen shows: the ingredients' amounts after the words that name them ("Mängden i steget").
         if (step.instruction.isNotBlank()) {
-            append("<div class=\"text\">").append(markdown(step.instruction)).append("</div>\n")
+            append("<div class=\"text\">").append(markdown(step.shownInstruction)).append("</div>\n")
         }
         if (step.hasBrokenTemplate) append("<p class=\"hint\">").append(escape(labels.brokenTemplate)).append("</p>\n")
         labels.stepRecipes[step.id]?.let { append("<p class=\"hint\">").append(escape(it)).append("</p>\n") }
