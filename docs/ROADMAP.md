@@ -170,17 +170,17 @@ Inte byggt (ägarens beslut efter köksprovet):
 ## Efter 0.10.0
 
 - ✅ Inköpslistan per recept: ett kort per recept eller måltid med dag och portioner, samma vara
-  slås inte ihop mellan recept, valet sparas per konto (forslag/inkop-per-recept, ej släppt).
+  slås inte ihop mellan recept, valet sparas per konto (forslag/inkop-per-recept, släppt i 0.11.0).
 - ✅ Skriv ut eller spara ett recept som PDF från receptets meny, med portionerna, enheterna och
-  formen som visas (forslag/skriv-ut, ej släppt).
+  formen som visas (forslag/skriv-ut, släppt i 0.11.0).
 - ✅ Widgeten Veckans matsedel: de kommande sju dagarna på hemskärmen, i dag först
-  (forslag/veckowidget, ej släppt).
+  (forslag/veckowidget, släppt i 0.11.0).
 - ✅ Väntande ändringar: utkorgen som egen sida under Mer, med status, Synka nu, Försök igen och
-  Släng (forslag/vantande-andringar, ej släppt).
+  Släng (forslag/vantande-andringar, släppt i 0.11.0).
 - ✅ Fördela ingredienserna på stegen i receptredigeraren: varje ingrediens till första steget som
-  nämner den, med förhandsvisning och Ångra (forslag/fordela-ingredienser, ej släppt).
+  nämner den, med förhandsvisning och Ångra (forslag/fordela-ingredienser, släppt i 0.11.0).
 - ✅ Mängden i steget: stegets text får ingrediensens mängd efter ordet som nämner den, i
-  receptet, tabellen, kokläget och utskriften (forslag/mangd-i-steg, ej släppt).
+  receptet, tabellen, kokläget och utskriften (forslag/mangd-i-steg, släppt i 0.11.0).
 
 ## Övrigt
 - **Distribution:** GitHub Releases + Obtainium nu, Google Play senare. F-Droid är inte planerat.

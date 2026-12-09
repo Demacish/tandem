@@ -6,6 +6,11 @@ Rubriken är `## [X.Y.Z] – ÅÅÅÅ-MM-DD`.
 
 ## [Unreleased]
 
+## [0.11.0] – 2026-12-09
+
+Inköpslistan per recept, utskrift och PDF, widgeten Veckans matsedel, en sida för väntande
+ändringar, fördelning av ingredienserna på stegen och mängden i stegets text.
+
 **Inköpslistan per recept**
 
 - I inköpslistans meny kan du välja **Visa per recept**. Då får varje recept eller måltid på listan
