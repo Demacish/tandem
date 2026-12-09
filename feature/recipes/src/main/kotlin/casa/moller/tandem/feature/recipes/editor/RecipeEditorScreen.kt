@@ -849,12 +849,14 @@ private fun IngredientEditor(
                     food(Modifier.weight(1f))
                 }
             }
+            val noteDescription = stringResource(R.string.recipe_editor_ingredient_note_for, lineNumber, stepNumber)
             TandemTextField(
                 value = line.note,
                 onValueChange = { onAction(RecipeEditorAction.SetIngredientNote(stepIndex, position, it)) },
                 label = stringResource(R.string.recipe_editor_ingredient_note),
                 leadingIcon = null,
-                modifier = Modifier.fillMaxWidth(),
+                // Every line has a note field: TalkBack says which one (ATF flags the same text on several fields).
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = noteDescription },
             )
         }
         Row(modifier = Modifier.heightIn(min = TOUCH_TARGET), verticalAlignment = Alignment.CenterVertically) {

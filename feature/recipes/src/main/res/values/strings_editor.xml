@@ -115,6 +115,7 @@
     <string name="recipe_editor_ingredient_add_header_to">Add a heading to step %1$d</string>
     <string name="recipe_editor_ingredient_no_amount_for">No amount, ingredient %1$d in step %2$d</string>
     <string name="recipe_editor_ingredient_food_pick">%1$s, for ingredient %2$d in step %3$d</string>
+    <string name="recipe_editor_ingredient_note_for">Note for ingredient %1$d in step %2$d</string>
     <string name="recipe_editor_ingredient_unit_for">Unit for ingredient %1$d in step %2$d</string>
 
     <!-- Fas 4 (#22, decision B9): the rest of what the web's editor has. -->
