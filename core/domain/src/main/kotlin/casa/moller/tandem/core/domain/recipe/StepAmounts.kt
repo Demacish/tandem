@@ -42,6 +42,12 @@ class StepAmounts(private val lines: List<Line>) {
     /** [text] (the instruction of step [step], templates rendered) with the amounts added; [text] itself when none fit. */
     fun annotate(step: Int, text: String): String {
         if (text.isBlank() || names.all { it == null }) return text
+        val inserts = insertions(step, text)
+        return if (inserts.isEmpty()) text else withInserts(text, inserts)
+    }
+
+    /** Where to add what: the first words that name each line, in reading order, longer names first. */
+    private fun insertions(step: Int, text: String): Map<Int, String> {
         val protected = Protected.findAll(text).map { it.range }.toList()
         val byRange = LinkedHashMap<IntRange, MutableList<Int>>()
         matcher.namedRanges(text, names).forEach { (line, ranges) -> ranges.forEach { byRange.getOrPut(it) { mutableListOf() } += line } }
@@ -49,21 +55,34 @@ class StepAmounts(private val lines: List<Line>) {
         val inserts = sortedMapOf<Int, String>()
         var covered = -1
         for (range in byRange.keys.sortedWith(compareBy({ it.first }, { -it.last }))) {
-            if (range.first <= covered) continue
-            covered = range.last
-            val line = choose(step, byRange.getValue(range).filter { it !in done }) ?: continue
-            if (protected.any { it.first <= range.last && range.first <= it.last }) continue
-            done += line
-            if (hasAmountNear(text, range)) continue
-            val amount = lines[line].amount.trim()
-            val parenthesis = OpenParenthesis.find(text.substring(range.last + 1))
-            if (parenthesis != null) {
-                inserts[range.last + 1 + parenthesis.range.last + 1] = "$amount, "
-            } else {
-                inserts[range.last + 1] = " ($amount)"
+            if (range.first > covered) {
+                covered = range.last
+                insertion(step, text, range, byRange.getValue(range), protected, done)?.let { (at, insert) -> inserts[at] = insert }
             }
         }
-        if (inserts.isEmpty()) return text
+        return inserts
+    }
+
+    /** The amount after the words at [range], or null; the line it chose is [done] unless the words are protected. */
+    private fun insertion(
+        step: Int,
+        text: String,
+        range: IntRange,
+        candidates: List<Int>,
+        protected: List<IntRange>,
+        done: MutableSet<Int>,
+    ): Pair<Int, String>? {
+        val line = choose(step, candidates.filter { it !in done }) ?: return null
+        if (protected.any { it.first <= range.last && range.first <= it.last }) return null
+        done += line
+        if (hasAmountNear(text, range)) return null
+        val amount = lines[line].amount.trim()
+        val after = range.last + 1
+        val parenthesis = OpenParenthesis.find(text.substring(after))
+        return if (parenthesis != null) after + parenthesis.range.last + 1 to "$amount, " else after to " ($amount)"
+    }
+
+    private fun withInserts(text: String, inserts: Map<Int, String>): String {
         val out = StringBuilder(text.length + inserts.values.sumOf { it.length })
         var from = 0
         for ((at, insert) in inserts) {
