@@ -19,6 +19,7 @@ import casa.moller.tandem.core.model.sync.PendingAction
 import casa.moller.tandem.core.model.sync.PendingChange
 import casa.moller.tandem.core.model.sync.PendingStatus
 import casa.moller.tandem.core.model.sync.SyncReason
+import casa.moller.tandem.core.model.sync.SyncStatus
 import casa.moller.tandem.core.sync.recipeedit.RecipeEditPayloads
 import casa.moller.tandem.core.sync.shopping.ShoppingSyncEnv
 import casa.moller.tandem.core.sync.testing.SyncTestGraph
@@ -27,11 +28,13 @@ import java.io.File
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -209,9 +212,14 @@ class PendingChangesRepositoryTest {
         queue(OutboxOps.PATCH, OutboxEntities.MEAL_PLAN, serverId = 9)
         queue(OutboxOps.PATCH, OutboxEntities.MEAL_PLAN, serverId = 10, state = OutboxState.FAILED, error = "http-400")
 
-        val status = withTimeout(TIMEOUT_MILLIS) { graph.sync.status.first { it.pendingChanges == 2 } }
+        // The two counts are separate queries combined into one flow, so an emission can carry the
+        // new total before the failed count has caught up. Wait for both instead of reading one.
+        var last: SyncStatus? = null
+        val status = withTimeoutOrNull(TIMEOUT_MILLIS) {
+            graph.sync.status.onEach { last = it }.first { it.pendingChanges == 2 && it.failedChanges == 1 }
+        }
 
-        assertEquals(1, status.failedChanges)
+        assertNotNull("Expected 2 pending changes with 1 stopped; last status: $last", status)
     }
 
     private fun test(block: suspend () -> Unit) = runBlocking {
