@@ -16,7 +16,7 @@
         <item quantity="one">%d ändring har stoppats</item>
         <item quantity="other">%d ändringar har stoppats</item>
     </plurals>
-    <string name="pending_banner_body">Tandoor tog inte emot den. Se vad som hände och välj vad du vill göra.</string>
+    <string name="pending_banner_body">Se varför och välj vad du vill göra.</string>
     <string name="pending_banner_open">Visa</string>
     <string name="pending_banner_dismiss">Dölj</string>
 
