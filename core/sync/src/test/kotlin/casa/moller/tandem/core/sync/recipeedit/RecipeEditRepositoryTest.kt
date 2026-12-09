@@ -6,8 +6,11 @@ import casa.moller.tandem.core.data.recipe.RecipeEditProblem
 import casa.moller.tandem.core.database.entity.OutboxEntities
 import casa.moller.tandem.core.database.entity.OutboxOps
 import casa.moller.tandem.core.database.entity.OutboxState
+import casa.moller.tandem.core.domain.recipe.IngredientDistribution
+import casa.moller.tandem.core.domain.recipe.IngredientMove
 import casa.moller.tandem.core.model.error.Outcome
 import casa.moller.tandem.core.model.recipe.DraftIngredient
+import casa.moller.tandem.core.model.recipe.DraftStep
 import casa.moller.tandem.core.model.recipe.RecipeDraft
 import casa.moller.tandem.core.model.recipe.RecipeEditStatus
 import casa.moller.tandem.core.sync.account.ActiveSource
@@ -20,6 +23,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -291,6 +296,76 @@ class RecipeEditRepositoryTest {
         assertEquals(1, tandoor.callsTo("POST", "/api/recipe/").size)
         assertTrue(tandoor.callsTo("PATCH", "/api/recipe/").isEmpty())
         assertTrue(tandoor.recipeNamed("Fiskgratäng med dill") != null)
+    }
+
+    // ------------------------------------------------------------------ "Fördela ingredienserna på stegen"
+
+    /** The steps' ingredient ids as a payload has them. */
+    private fun JsonObject.ingredientIds(): List<List<Long?>> = getValue("steps").jsonArray.map { step ->
+        step.jsonObject.getValue("ingredients").jsonArray.map { it.jsonObject["id"]?.jsonPrimitive?.longOrNull }
+    }
+
+    /** Each step numbers its lines 0, 1, 2, … in the order they stand. */
+    private fun assertLinesInOrder(body: JsonObject) = body.getValue("steps").jsonArray.forEach { step ->
+        val lines = step.jsonObject.getValue("ingredients").jsonArray
+        assertEquals(lines.indices.toList(), lines.map { it.jsonObject.getValue("order").jsonPrimitive.int })
+    }
+
+    @Test
+    fun aLineMovedToAnotherStepIsPatchedOnceWithItsIdInItsNewStep() = forEachVersion {
+        ok(graph.recipes.refreshRecipe(PASTA))
+        val draft = checkNotNull(repo.observeDraft(PASTA).first())
+        val line = draft.steps[0].ingredients.indexOfFirst { it.id != null && !it.isHeader }
+        val movedId = checkNotNull(draft.steps[0].ingredients[line].id)
+        val last = draft.steps.lastIndex
+        val steps = IngredientDistribution.apply(draft.steps, listOf(IngredientMove(from = 0, ingredient = line, to = last)))
+        ok(repo.updateRecipe(PASTA, draft.copy(steps = steps)))
+        drainAll()
+
+        val patch = Json.parseToJsonElement(tandoor.callsTo("PATCH", "/api/recipe/$PASTA/").single().second).jsonObject
+        val ids = patch.ingredientIds()
+        assertEquals(draft.steps.map { it.id }, patch.getValue("steps").jsonArray.map { it.jsonObject["id"]?.jsonPrimitive?.longOrNull })
+        assertEquals(steps.map { step -> step.ingredients.map { it.id } }, ids)
+        assertEquals("last in its new step", movedId, ids[last].last())
+        assertEquals("once", 1, ids.flatten().count { it == movedId })
+        assertLinesInOrder(patch)
+        val reopened = checkNotNull(RecipeEditPayloads.decode(patch.toString()))
+        val linesOf: (List<DraftStep>) -> List<List<Pair<Long?, String?>>> = { list ->
+            list.map { step -> step.ingredients.map { it.id to it.food } }
+        }
+        assertEquals(linesOf(steps), linesOf(reopened.steps))
+    }
+
+    @Test
+    fun theProposedMovesKeepEveryIdAndStepThroughThePayload() {
+        val draft = RecipeDraft(
+            name = "Svamppasta",
+            steps = listOf(
+                DraftStep(
+                    id = 11,
+                    instruction = "Skiva svampen.",
+                    ingredients = listOf(
+                        DraftIngredient(id = 1, amount = 250.0, unit = "g", food = "champinjoner"),
+                        DraftIngredient(id = 2, amount = 300.0, unit = "g", food = "tagliatelle"),
+                        DraftIngredient(id = 3, food = "salt", noAmount = true),
+                        DraftIngredient(id = 4, amount = 2.0, unit = "dl", food = "vispgrädde"),
+                    ),
+                ),
+                DraftStep(
+                    id = 12,
+                    instruction = "Koka tagliatellen i rikligt saltat vatten.",
+                    ingredients = listOf(DraftIngredient(id = 5, amount = 3.0, unit = "l", food = "vatten")),
+                ),
+                DraftStep(id = 13, instruction = "Stek champinjonerna. Häll i grädden."),
+            ),
+        )
+        val moved = draft.copy(steps = IngredientDistribution.apply(draft.steps, IngredientDistribution().propose(draft.steps)))
+        val body = RecipeEditPayloads.encode(moved)
+        assertEquals(listOf(listOf<Long?>(3), listOf<Long?>(5, 2), listOf<Long?>(1, 4)), body.ingredientIds())
+        assertLinesInOrder(body)
+        val reopened = checkNotNull(RecipeEditPayloads.decode(body.toString()))
+        assertEquals(listOf<Long?>(11, 12, 13), reopened.steps.map { it.id })
+        assertEquals(moved.steps.map { it.ingredients }, reopened.steps.map { it.ingredients })
     }
 
     // ------------------------------------------------------------------ delete
