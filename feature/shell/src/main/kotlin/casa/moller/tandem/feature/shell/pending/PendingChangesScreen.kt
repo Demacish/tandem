@@ -268,7 +268,8 @@ private fun ChangeButtons(
 ) {
     val recipeId = change.recipeId?.takeIf { change.status == PendingStatus.CONFLICT && change.kind == OutboxKind.RECIPE_EDIT }
     val week = change.status == PendingStatus.CONFLICT && change.kind == OutboxKind.MEAL_PLAN
-    if (!change.canRetry && !change.canDiscard && recipeId == null && !week) return
+    val solvable = recipeId != null || week
+    if (!change.canRetry && !change.canDiscard && !solvable) return
     val spacing = TandemTheme.spacing
     FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         if (change.canRetry) {
