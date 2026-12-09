@@ -319,7 +319,8 @@ internal class IngredientMentions {
         /** Endings that make "salt" + "ade" look like a compound; they never count as its second part. */
         private val ENDINGS: Set<String> = setOf("ande", "ende", "ning", "ningen", "ningar", "else", "ings", "ness", "less", "aste", "ades")
 
-        private val Template = Regex("""\{\{.*?}}|\{%.*?%}|<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)
+        /** Every brace escaped: Android's regex engine (ICU) rejects a bare `}` that the JVM accepts. */
+        private val Template = Regex("""\{\{.*?\}\}|\{%.*?%\}|<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)
 
         /** [text] without Tandoor's templates (`{{ scale(100) }}`, `{{ ingredients[0] }}`) and HTML comments. */
         fun withoutTemplates(text: String): String = Template.replace(text, " ")

@@ -63,7 +63,7 @@ class IngredientDistribution {
         /** Below this many ingredient lines a recipe is never "crowded". */
         const val MIN_CROWDED_LINES: Int = 3
 
-        private val IngredientTemplate = Regex("""\{\{[^}]*ingredients\s*\[""")
+        private val IngredientTemplate = Regex("""\{\{[^\}]*ingredients\s*\[""")
 
         /**
          * [steps] with [moves] done: each moved line leaves its step and goes after the lines its new
