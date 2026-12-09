@@ -25,10 +25,8 @@ import kotlinx.coroutines.launch
  * all refused changes), and "Släng" (one with what waits for it, or all) behind a confirmation.
  */
 @HiltViewModel
-class PendingChangesViewModel @Inject constructor(
-    private val repository: PendingChangesRepository,
-    syncRepository: SyncRepository,
-) : ViewModel() {
+class PendingChangesViewModel @Inject constructor(private val repository: PendingChangesRepository, syncRepository: SyncRepository) :
+    ViewModel() {
     private val effects = Channel<PendingChangesEffect>(Channel.BUFFERED)
 
     /** One-off results for the snackbar. */
