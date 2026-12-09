@@ -115,6 +115,7 @@
     <string name="recipe_editor_ingredient_add_header_to">Lägg till rubrik i steg %1$d</string>
     <string name="recipe_editor_ingredient_no_amount_for">Utan mängd, ingrediens %1$d i steg %2$d</string>
     <string name="recipe_editor_ingredient_food_pick">%1$s, för ingrediens %2$d i steg %3$d</string>
+    <string name="recipe_editor_ingredient_note_for">Anteckning för ingrediens %1$d i steg %2$d</string>
     <string name="recipe_editor_ingredient_unit_for">Enhet för ingrediens %1$d i steg %2$d</string>
 
     <!-- Fas 4 (#22, beslut B9): det som är kvar av webbens redigerare. -->
